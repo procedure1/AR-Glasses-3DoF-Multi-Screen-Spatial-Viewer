@@ -2,6 +2,12 @@
 
 **Version 5.10 · Windows · Experimental open-source project**
 
+<p align="center">
+  <img src="Triple-Blue-Screen-Display.jpg"
+       alt="Triple-screen spatial display"
+       width="100%">
+</p>
+
 **Tested on Windows 11 with Rokid Max. Likely to work with Rokid Max 2 and Rokid Air.**
 
 A head-tracked desktop viewer for AR glasses, based on [Spidgets 3DoF](https://github.com/3rl-io/spidgets-3dof). Mirror a Windows desktop, application window or browser tab onto up to three virtual screens arranged around you. Turn your head to view adjacent screens while the virtual panels remain anchored by three-degree-of-freedom (3DoF) rotational tracking.
