@@ -1,182 +1,163 @@
-# spidgets-3dof
+# AR Glasses 3DoF Multi-Screen Spatial Viewer
 
-Example app and hardware integrations for AR in a web browser with 3 degrees of freedom
+**Version 5.10 · Windows · Experimental open-source project**
 
-<a href="https://3rl.io/compat/" target="_blank">Live Demo</a>
+A head-tracked desktop viewer for AR glasses, based on [Spidgets 3DoF](https://github.com/3rl-io/spidgets-3dof). Mirror a Windows desktop, application window or browser tab onto up to three virtual screens arranged around you. Turn your head to view adjacent screens while the virtual panels remain anchored by three-degree-of-freedom (3DoF) rotational tracking.
 
-<img src="https://github.com/3rl-io/spidgets-3dof/blob/master/docs/readme-assets/3dof.gif?raw=true" alt="spidgets-3dof gif" width="700"/>
+Designed for desktop productivity, web browsing and movies. A separate desktop control page allows you to manage screen sharing and tracking without having to find controls inside the glasses.
 
-[System Requirements](#system-requirements)  
-[Installation](#installation)  
-[Usage](#usage)  
-[How It Works](#how-it-works)  
-[Student, Researcher, and OEM Info](#student-researcher-and-oem-info)  
-[Calibration and Performance](#calibration)  
-[Manual Build and Deploy](#manual-build)  
+## Features
 
----
-## System requirements
+- Independently selectable left, center and right spatial screens.
+- Share an entire physical or virtual monitor, individual application window or browser tab per panel.
+- Separate dark-themed desktop controller and compact, hideable viewer HUD.
+- Adjustable screen size, zoom percentage, recentering, independent pitch/roll tracking and side-screen leveling.
+- Global Windows keyboard shortcuts, including numeric keypad zoom controls.
+- Manual gyroscope recovery and optional automatic recovery if tracking data stops arriving.
+- In-app yaw drift calibration with countdown and stationary-glasses instructions.
+- No virtual display driver required for basic mirroring or multiple application captures.
+- Browser-native fullscreen using F11, which avoids the fullscreen interruption observed with webpage fullscreen when changing sources.
 
-### Compatibility
-|                                        | Windows | MacOS | Linux | Android* (e.g. Samsung DeX) |
-|----------------------------------------|---------|-------|-------|-----------------------------|
-| Rokid Air, Max                         | ✅     | ✅   | ✅   | ✅                           |
-| XREAL Light, Air, Air 2, and Air 2 Pro | ❌      | ✅   | ✅   | ✅                           |
-| Viture, RayNeo Nxtwear, Air 2          | ❌      | ❌   | ❌   | ✅                           |
+## Requirements and compatibility
 
-*Experimental Android setup uses the device's integrated IMU instead of headset drivers, and therefore doesn't require installation. If your use case is mobile-only, see [spidgets-mobile](https://github.com/3rl-io/spidgets-mobile) for a simpler repo and instructions for Termux.
+- Windows 10 or 11 (developed and tested on Windows 11 with the original Rokid Max; other systems and headset models have not been verified with this fork).
+- AR glasses compatible with the upstream Spidgets Windows tracking driver, connected to a USB-C port supporting DisplayPort video and USB data. See the [upstream compatibility table](https://github.com/3rl-io/spidgets-3dof#compatibility) for the underlying driver, not a guarantee of compatibility with this application.
+- Chrome or Edge recommended, with screen-sharing permission and popups allowed for `http://localhost:8000`.
+- Windows PowerShell for the launcher, global hotkeys and sensor recovery helper.
+- Optional: additional physical monitors or [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) for additional independent, mouse-controllable desktops.
 
-[Setting up new drivers](#student-researcher-and-oem-info)
+No Node.js or compiler installation should be needed when using the original bundled Windows executables. This fork's Windows-specific launcher and hotkey helper have not been ported to macOS, Linux, Android or iOS.
 
----
 ## Installation
 
-### Linux
+1. Download and extract the **complete repository** (Code → Download ZIP), or download a complete package from Releases if one is available. Do not run the application from inside the ZIP archive.
+2. Keep the original `bin` and `webroot` directories intact. The launcher should be in the same folder as both directories.
+3. Connect the glasses. For first-time calibration, take them off and place them upright on a stable, flat surface. Keep them plugged in and completely still until the calibration finishes.
+4. In Windows, press **Win + P** and choose **Extend**, not Duplicate. In Settings → System → Display, arrange the monitors in the order you want. For a first-generation Rokid Max, start with 1920 × 1080 at 100% scaling for captured desktops and the glasses to improve clarity. Other resolutions can work but may be resampled.
+5. Run `AR Glasses 3DoF Multi-Screen Spatial Viewer.bat`. The launcher starts the local Spidgets server and PowerShell helper and opens the control page.
+6. If the control page does not open, visit <http://localhost:8000/control.html> in Chrome or Edge. Keep the server and hotkey console windows running.
 
-1. Clone this repo and open it in a terminal
+### Manual startup (if needed)
 
-2. Run `chmod u+x ./bin/ar-server`
+From the application's root directory, run the following in PowerShell:
 
-3. Place the headset upright on a flat surface
-
-4. Run `sudo ./bin/ar-server` and wait for [calibration](#calibration)
-
-Optional: Follow the udev step [here](https://github.com/3rl-io/headset-utils?tab=readme-ov-file#build-and-run) for non-su
-
-### Windows
-
-1. Clone this repo and open it in a powershell terminal
-
-2. Place the headset upright on a flat surface
-
-3. Run `bin/ar-server` and wait for [calibration](#calibration) (first time setup)
-
-
-### MacOS
-
-Skip to the [manual build](#manual-build)
-
-### Android
-
-Android skip to the webserver step in the [manual build](#manual-build). 
-
-
----
-Optional: Some third party websites (e.g. YouTube) need [this extension](https://chromewebstore.google.com/detail/ignore-x-frame-headers/gleekbfjekiniecknbkamfmkohkpodhe) in order to bypass restrictions caused by iframe headers. This may violate third party TOS or void warranties. Use at your own risk. On Android, extensions seem to only be available with Kiwi or Yandex browsers.
-
-Soon: When stable, we can host an easier download/install process on a CDN + option to run in background on startup
-
----
-
-## Usage
-
-Run `bin/ar-server` in a terminal
-
-Browse to http://localhost:8000
-
-Experiment with simple HUDs by editing [webroot/index.html](https://github.com/3rl-io/spidgets-3dof/blob/master/webroot/index.html). Stay tuned for more interactive examples and docs.
-
-Options:
-- Change port with the `--port` flag e.g. `bin/ar-server --port 3000`
-- Pre-record 10 seconds of motion data to allow testing without a headset using the `--record` flag. See `webroot/compat` for mock data example.
-- Calibrate for drift with the `--cal` flag. Refer to the [calibration section.](#calibration)
-
----
-
-## How it works
-
-### ... with headset IMU driver (Windows, Linux, MacOS)
-
-1. Rust driver `euler_60` reads the raw sensor data from the glasses and outputs euler angles (i.e. roll, pitch, and yaw) at 60Hz. [Source](https://github.com/3rl-io/headset-utils)
-
-2. Server-side JS process `ar-server` manages the connection, corrects for yaw drift, and exposes the euler angles on a socket.io connection. Also exposes functions like re-centering and power save mode
-
-3. Front-end in [webroot/index.html](https://github.com/3rl-io/spidgets-3dof/blob/master/webroot/index.html) listens to the websocket and uses `spidgets-core` to position the widgets and convert euler angles to matrix3d calculations to simulate 3D space
-
-### ... on Android
-
-Front-end in [webroot/index.html](https://github.com/3rl-io/spidgets-3dof/blob/master/webroot/index.html) uses `spidgets-core` to position the widgets and convert `deviceorientation` events in the browser to matrix3d calculations to simulate 3D space
-
----
-## Student, Researcher, and OEM Info
-
-Connect new IMU devices by replacing `bin/euler_60` driver with your own stdout program binary
-
-Expected format:
-
-```
-...
-   0.03188  -0.48346  -0.00605
-   0.03174  -0.48465  -0.00596
-   0.03166  -0.48591  -0.00588
-   0.03196  -0.48720  -0.00600
-...
+```powershell
+.\bin\ar-server.exe
 ```
 
-i.e.
+In a separate terminal in the same directory, start the helper:
 
-`{whitespace}{pitch radians}{whitespace}{yaw radians}{whitespace}{roll radians}`
-
-Printed at or above target refresh rate
-
-Then go to [installation](#installation). For dev support, open an issue or contact: hello@3rl.io
-
----
-
-## Manual Build
-
-Windows, Linux: see if the euler angles from your glasses are printing to the console by running the below command. If not, build [headset-utils](https://github.com/3rl-io/headset-utils) and copy the new euler_60 binary to the same location.
-
-```
-bin/euler_60
+```powershell
+.\webroot\Start-Hotkeys.cmd
 ```
 
-MacOS do the same with this instead:
+Then open <http://localhost:8000/control.html>. The helper uses a process-specific PowerShell execution policy override; review the scripts before running them. Administrator privileges are not normally required for the viewer itself.
 
+## Daily use
+
+1. On the control page, click **Open spatial viewer**. Allow the popup if your browser blocks it.
+2. With the viewer selected, press **Win + Shift + Left Arrow** or **Win + Shift + Right Arrow** until the viewer moves to the AR glasses.
+3. Press **F11** with the viewer selected to enter browser fullscreen. Press F11 again to exit. Do not use webpage fullscreen for this workflow.
+4. Return to the desktop controller on your normal monitor. Enable any combination of left, center and right screens, then choose **Share** for each panel.
+5. For a mouse-controllable desktop, choose **Entire Screen** and select the original monitor you want to mirror. Do not share the glasses' own viewer display, which can create a recursive image.
+6. Look straight ahead and press **Ctrl + Alt + C** to recenter. Adjust zoom and tracking as desired. Use **Ctrl + Alt + H** to hide or restore the HUD.
+7. Keep the control window open (minimized is fine). Do not refresh or close either browser window while sharing if you want to retain the active captures.
+
+You can also click a screen name in the viewer HUD to share it, change its source, stop sharing, or remove the panel. Canceling a change should retain the current capture. Use the desktop control page if you find the HUD difficult to operate. If bringing the controller forward is blocked by the browser, use Alt + Tab.
+
+## Multiple screens and mouse interaction
+
+| Configuration | What you can do |
+| --- | --- |
+| One desktop monitor + glasses | Mirror the desktop and control it normally. Additional panels can show separate application windows or tabs. |
+| Multiple physical monitors + glasses | Capture each monitor independently and move the mouse between the original desktops. |
+| Virtual Display Driver + glasses | Create additional Windows display surfaces and capture them as independent panels. |
+| Individual window or tab capture | View its content spatially; interact with the original application on Windows, not the captured image. |
+
+**Keep your mouse on the original desktop being mirrored**, rather than moving it onto the AR viewer output. Entire-screen capture normally includes the Windows pointer. Move application windows between monitors using **Win + Shift + Left/Right Arrow**. The viewer does not inject mouse clicks into captured windows or create additional Windows desktops by itself.
+
+The headset has a limited field of view. Turn your head to see side panels; all three panels need not fit within the view at once. Enable **Level side screens** to counteract head tilt when looking toward the left or right panel.
+
+## Keyboard shortcuts
+
+Global shortcuts require the Windows hotkey helper. Viewer-only shortcuts work when the viewer has keyboard focus. Enable Num Lock for numeric keypad 0.
+
+| Action | Global Windows shortcut | Viewer-only shortcut |
+| --- | --- | --- |
+| Recenter | Ctrl + Alt + C | C |
+| Show/hide HUD | Ctrl + Alt + H | H |
+| Zoom in | Ctrl + Alt + NumPad + (or =) | NumPad + or = |
+| Zoom out | Ctrl + Alt + NumPad − (or −) | NumPad − or − |
+| Reset zoom to 100% | Ctrl + Alt + NumPad 0 (or 0) | NumPad 0 or 0 |
+| Toggle pitch tracking | Ctrl + Alt + P | P |
+| Toggle roll tracking | Ctrl + Alt + R | R |
+| Toggle left screen | Ctrl + Alt + 1 | 1 |
+| Toggle center screen | Ctrl + Alt + 2 | 2 |
+| Toggle right screen | Ctrl + Alt + 3 | 3 |
+| Restart gyroscope | Ctrl + Alt + G | G |
+| Browser fullscreen | — | F11 |
+
+Level side screens and calibration are available through the controls, without a dedicated keyboard shortcut. A global shortcut may be unavailable if another Windows application has registered it.
+
+## Calibration and tracking recovery
+
+### Calibrate glasses
+
+Use the calibration button on the desktop control page when a stationary view gradually drifts left or right.
+
+1. Take the glasses off and set them down upright on a stable, flat surface. Leave them connected and completely motionless.
+2. Click **Calibrate glasses (60 seconds)** and confirm that the glasses are stationary.
+3. Wait for the server's completion message. Tracking intentionally pauses during calibration. Do not move, unplug or restart the glasses or server during this period.
+4. Put the glasses back on, look straight ahead and recenter.
+
+### Recover frozen tracking
+
+- Try **Restart gyroscope** in the control page or HUD, or use **Ctrl + Alt + G**. The helper is designed to restart only the sensor process, preserving the current capture sessions and viewer settings.
+- Automatic recovery is optional and disabled by default. It detects missing tracking packets, not necessarily a sensor that continues sending frozen values.
+- If the tracking server is disconnected, check its console. If it has stopped, rerun the launcher while leaving the viewer and controller open. The viewer attempts to reconnect. Do not refresh either browser window unless you are prepared to select sharing sources again.
+- If necessary, reconnect the glasses as a last resort; Windows may rearrange monitors after disconnection.
+
+## Known limitations and troubleshooting
+
+- **Fullscreen exits when sharing:** use F11 browser fullscreen, not the JavaScript fullscreen API. Version 5.10 removes the problematic HUD fullscreen button.
+- **Netflix or other protected video is black:** DRM or protected rendering may prevent browser capture. Playback directly on the glasses outside the viewer may be an alternative, without spatial stabilization.
+- **Missing mouse pointer:** select Entire Screen instead of an individual window, and keep the mouse on the captured monitor. Browser and GPU behavior can vary.
+- **Audio echo:** capture audio is disabled; use normal Windows audio output, including the glasses if desired.
+- **Sharing notification:** Chrome/Edge controls its own sharing banner and native source chooser. The viewer cannot hide or modify these security-related browser elements.
+- **Image clarity:** match resolution and scaling where possible. Browser capture and the glasses' physical resolution limit effective sharpness.
+- **Drift:** 3DoF tracks rotation, not translation or absolute room position; long-term anchoring is not guaranteed.
+- **Startup error:** verify `bin/ar-server.exe`, `webroot/control.html` and `webroot/hotkeys.ps1` are present. Check the server and helper consoles and open the control URL manually if needed.
+- **Tracking or calibration recovery:** these paths remain experimental; the Windows helper and live calibration have not been comprehensively hardware-tested.
+
+## Architecture
+
+This fork retains the original Spidgets motion-sensor executable, server, browser rendering engine and bundled vendor dependencies. Desktop content is obtained through the browser's `getDisplayMedia()` API and displayed in spatially arranged video panels. Captured video is rendered in the browser; this is not a remote desktop streaming service.
+
+The Windows helper registers global shortcuts and exposes a local sensor-recovery interface on `127.0.0.1:8765`. The upstream server normally uses port 8000. Run the application on a trusted computer/network, do not forward these ports or expose them to the internet, and review the scripts and upstream binaries before running them.
+
+Main fork-specific files:
+
+```text
+README.md
+AR Glasses 3DoF Multi-Screen Spatial Viewer.bat
+webroot/
+  control.html
+  index.html
+  mirror.html
+  Start-Hotkeys.cmd
+  hotkeys.ps1
 ```
-bin/euler_60_apple_silicon
-```
 
-Android doesn't need euler_60.
+The remaining upstream files (including `LICENSE`, `bin/`, `ar-server.js`, `package.json`, and the original supporting files in `webroot/`) are needed and should be retained. Runtime files such as `drift` and `webroot/hotkeys-state.json` should not be committed.
 
----
+## Version 5.10
 
-Then get the webserver ready. Requires [Bun](https://bun.sh/docs/installation) or [NodeJS](https://nodejs.org/en/download/package-manager)
+- Browser-native F11 fullscreen guidance replaces the HUD fullscreen button.
+- Retains the v5.8 in-page HUD sharing menu, v5.9 calibration controls, independent screen selection, dark desktop controls and tracking recovery.
+- Experimental release: the core mirroring workflow and F11 behavior have been tested on an original Rokid Max; broader compatibility and recovery behavior require additional testing.
 
-Start ar-server.js. You may need `sudo` for the second step:
+## Credits and license
 
-```
-bun install
-bun ar-server.js
-```
+Built on [Spidgets 3DoF](https://github.com/3rl-io/spidgets-3dof) by [3rl-io](https://github.com/3rl-io). Thanks to the upstream contributors for the AR headset integration, tracking server and spatial rendering engine. The desktop viewer modifications were developed with AI-assisted coding and user testing.
 
-then browse to http://localhost:8000
-
-### Deployment
-Create the main executable for end users:
-
-```
-bun build ./ar-server.js --compile --outfile bin/ar-server
-```
-
----
-## Calibration
-
-Calibration is a one-minute process that measures yaw drift rate and saves it for later. This process will run automatically during first time setup. It can also be run manually like so:
-
-`bin/ar-server --cal`
-
-The headset should be placed upright on a flat stable surface for the full 60 seconds. Console messages will indicate when the process is complete and the UI is ready.
-
-At this time we don't store config profiles per-headset, so calibration will need to be re-run if multiple headsets are used
-
-Optional: If the headset is usually used at a different angle than upright (e.g. in a recliner), it would be more accurate to wear it during calibration. Measurement starts 5 seconds after the command to allow time to adjust. The user can move freely during the test but should be in roughly the same orientation at T+5 and T+60.
-
-### Performance tips
-
-- With Rokid glasses, use a 120Hz display mode (either 1920x1080 or x1200 is okay). 60Hz creates input lag
-- iframes of third party websites can be very GPU-intensive especially if they have a lot of divs. See `webroot/widgets` for ideas for building performant widgets. [HTML custom elements](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements) are the cleanest pattern.
-- If you have a discrete GPU, you may want to change your OS settings to use it for the browser. Most browsers will use the iGPU by default
-
-
-<img src="https://github.com/3rl-io/spidgets-3dof/blob/master/docs/readme-assets/banner.png?raw=true" alt="spidgets-3dof promo banner" width="900"/>
+Distributed under the MIT license; see [LICENSE](LICENSE). Retain the original copyright and license notices and respect any separate licenses associated with bundled third-party code and binaries. This independent fork is not an official product of Rokid or the upstream project.

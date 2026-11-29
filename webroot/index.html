@@ -1,40 +1,251 @@
-<script src="vendor/socket.io.min.js"></script>
-<script src="vendor/alpinejs.min.js"></script>
-<script src="app.js"></script>
-
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AR Glasses 3DoF Multi-Screen Spatial Viewer v5.10</title></head><body>
+<script src="vendor/socket.io.min.js"></script><script src="vendor/alpinejs.min.js"></script><!-- Observe the upstream sockets without changing how they are created. app.js makes one command socket and one renderer socket. -->
+<script>window.__spidgetsSockets=[];window.__originalSpidgetsIo=window.io;if(typeof window.io==='function'){window.io=new Proxy(window.io,{apply(target,that,args){const result=Reflect.apply(target,that,args);window.__spidgetsSockets.push(result);return result;}});}</script>
+<script src="app.js"></script><script>if(window.__originalSpidgetsIo){window.io=window.__originalSpidgetsIo;delete window.__originalSpidgetsIo;}</script>
 <s-room background="transparent" id="room">
-    <s-group camera scroll-swipe="headset" id="camera"></s-group>
-
-    <s-group id="recliner">
-        <s-group rotation="0 45 0">
-            <weather-widget position="0 11 -100"></weather-widget>
-
-            <s-div iframe-src="widgets/econ-calendar.html" position="0 -11 -100"
-                   width="380" height="580" outer-class="frosted"></s-div>
-        </s-group>
-
-        <s-group rotation="0 30 0">
-            <chart-widget position="0 17 -100" width="410" height="310" interval="5"></chart-widget>
-            <chart-widget position="0 0 -100" width="410" height="310" interval="5" symbol="NVDA"></chart-widget>
-            <chart-widget position="0 -17 -100" width="410" height="310" interval="5" symbol="TSLA"></chart-widget>
-        </s-group>
-
-        <s-group zone="0">
-            <s-screen iframe-src="//youtube.com/feed/subscriptions?theme=dark" zoom=".8"></s-screen>
-        </s-group>
-    </s-group>
+  <s-group camera scroll-swipe="headset" id="camera"></s-group>
+  <s-group id="recliner">
+    <s-group id="leftArc" rotation="0 42 0" visible="0"><s-group id="leftLevel"><s-group zone="0"><s-group id="leftSize"><s-screen iframe-src="mirror.html?panel=left&v=5.9" zoom=".8" id="leftScreen"></s-screen></s-group></s-group></s-group></s-group>
+    <s-group id="centerArc"><s-group id="centerLevel"><s-group zone="0"><s-group id="sizeGroup"><s-screen iframe-src="mirror.html?panel=center&v=5.9" zoom=".8" id="mirrorScreen"></s-screen></s-group></s-group></s-group></s-group>
+    <s-group id="rightArc" rotation="0 -42 0" visible="0"><s-group id="rightLevel"><s-group zone="0"><s-group id="rightSize"><s-screen iframe-src="mirror.html?panel=right&v=5.9" zoom=".8" id="rightScreen"></s-screen></s-group></s-group></s-group></s-group>
+  </s-group>
 </s-room>
-
-<div class="overlay">
-    <button @click="$store.app.center()">
-        Center
-    </button>
-    <button @click="$store.app.toggleRoll()" x-html="$store.app.roll ? 'Roll On' : 'Roll Off'"></button>
-    <button @click="$store.app.togglePitch()" x-html="$store.app.pitch ? 'Pitch On' : 'Pitch Off'"></button>
+<div class="overlay" id="toolbar">
+  <div class="tools"><button type="button" id="rollButton" data-command="roll">Roll On</button><button type="button" id="pitchButton" data-command="pitch">Pitch On</button><button type="button" data-command="minus">−</button><button type="button" data-command="center">Center</button><button type="button" data-command="plus">+</button><button type="button" id="zoomLabel" data-command="reset" title="Reset zoom">100%</button><button type="button" data-command="hide">Hide (H)</button></div>
+  <div class="tools"><button type="button" id="mode1" data-panel="left">Left Screen</button><button type="button" id="mode2" data-panel="center">Center Screen</button><button type="button" id="mode3" data-panel="right">Right Screen</button><button type="button" id="hudStopAll">Stop all</button><button type="button" id="hudControls">Show desktop controls</button><span id="fullscreenHint">F11: Fullscreen</span><button type="button" id="levelButton" data-command="level">Level sides: On</button><button type="button" id="hudGyro" data-command="gyro" title="Ctrl + Alt + G">Restart gyro</button><span id="hudGyroStatus" role="status">Waiting for tracking</span></div><div id="notice" role="status"></div>
 </div>
+<div id="viewerIdentity"><strong>AR Glasses 3DoF Multi-Screen Spatial Viewer</strong><span id="emptyGuide">↓ Look toward the labeled AR screen ↓</span></div>
+<div id="restorePrompt" hidden><span>Press F11 in this viewer to restore fullscreen.</span> <button id="dismissRestore" type="button" aria-label="Dismiss fullscreen reminder">×</button></div>
+<section id="hudShareChoice" role="dialog" aria-modal="false" aria-labelledby="hudChoiceTitle" hidden><h2 id="hudChoiceTitle">Screen sharing</h2><p id="hudChoiceText"></p><div class="tools"><button type="button" id="hudKeep">Keep current / Cancel</button><button type="button" id="hudChange">Change source</button><button type="button" id="hudStop">Stop sharing</button><button type="button" id="hudRemove">Remove screen</button></div></section>
+<script src="vendor/spidgets-core.min.js"></script><link rel="stylesheet" href="main.css">
+<style>
+html,body{margin:0;background:#000}html,body,*{cursor:default!important}button{cursor:pointer!important}
+/* The spatial renderer contains full-window transformed iframe layers. Keep the HUD in an independent, topmost stacking layer. */
+#toolbar{position:fixed!important;z-index:2147483647!important;isolation:isolate;left:0;right:0;top:auto!important;bottom:10px;width:100%;text-align:center;pointer-events:none!important;opacity:1!important;transform:none!important}
+#toolbar button{pointer-events:auto!important;touch-action:manipulation;position:relative;background:rgba(0,16,32,.82);color:white;border:1px solid #537083;border-radius:6px}
+#toolbar button:hover,#toolbar button:focus-visible{background:#285577;outline:2px solid #a9d9f4}
+#toolbar[hidden],#toolbar [hidden],#hudShareChoice [hidden]{display:none!important}.tools{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:5px}.overlay button{font-size:clamp(12px,1.0vw,19px);height:auto;min-height:32px;padding:4px 8px}.overlay button.selected{outline:2px solid #75cbdc;background:#285577!important}#notice:empty{display:none}#notice{color:#fff;font:16px Arial;text-shadow:0 1px 3px #000}
+#hudShareChoice{color:#fff;background:#191e26;border:1px solid #7192aa;border-radius:12px;padding:22px;width:min(560px,85vw);text-align:center;pointer-events:auto!important;z-index:2147483647}#hudShareChoice{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);box-sizing:border-box;box-shadow:0 12px 40px #000b}#hudShareChoice[hidden]{display:none!important}#hudShareChoice button{pointer-events:auto!important;font:16px system-ui;padding:12px;border:1px solid #567189;border-radius:6px;background:#24364a;color:white}#hudChange{background:#285577!important}#hudStop,#hudRemove{color:#ffb8b8!important}
 
+#fullscreenHint{align-self:center;color:#d3e6f5;font:clamp(12px,.95vw,17px) system-ui;text-shadow:0 1px 3px #000;padding:5px 9px;border-radius:5px;background:#101b28da}
+#hudGyroStatus{align-self:center;color:#d3e6f5;font:clamp(12px,.95vw,17px) system-ui;text-shadow:0 1px 3px #000;background:#101b28da;padding:5px 9px;border-radius:5px}#hudGyroStatus[data-live=true]{color:#a0ebbc}
+#viewerIdentity{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483646;pointer-events:none;text-align:center;color:#cfe6f7;font:clamp(16px,1.65vw,27px) system-ui;background:#102135d9;border:1px solid #456988;border-radius:10px;padding:10px 22px;max-width:90vw}#viewerIdentity span{display:block;margin-top:5px;font-size:.75em}#viewerIdentity[hidden],#restorePrompt[hidden]{display:none!important}
+#restorePrompt{position:fixed;top:12px;right:12px;z-index:2147483647;background:#172536;color:#fff;padding:10px;border:1px solid #7999b4;border-radius:8px;font:16px system-ui;pointer-events:auto}#restorePrompt button{background:#285577;color:white;border:1px solid #7999b4;border-radius:5px;padding:8px;cursor:pointer!important}
+</style>
+<script>
+let size=1, hidden=false, pending=false, levelSides=true;
+const enabled=new Set(['center']);
+let anchorPitch=0, anchorRoll=0, controlsWindow=null;
+const $=id=>document.getElementById(id);
+const panels={left:{arc:'leftArc',group:'leftSize',screen:'leftScreen'},center:{arc:'centerArc',group:'sizeGroup',screen:'mirrorScreen'},right:{arc:'rightArc',group:'rightSize',screen:'rightScreen'}};
+const streams={left:null,center:null,right:null};
+function active(name){return enabled.has(name);}
+function frame(name){return $(panels[name].screen).iframe?.contentWindow;}
+function notify(text){$('notice').textContent=text;}
+function getMirrorState(){const app=Alpine.store('app');return {mode:enabled.size,activePanels:[...enabled],zoom:Math.round(size*100),hidden,pitch:app.pitch,roll:app.roll,levelSides,gyro:getGyroState(),streams:Object.fromEntries(Object.entries(streams).map(([n,s])=>[n,s?{label:s.getVideoTracks()[0]?.label||'Sharing'}:null]))};}
+let externalCapture=false, captureFullscreen=false, captureEnded=0;
+function beginExternalCapture(){externalCapture=true;captureFullscreen=!!document.fullscreenElement;captureEnded=0;}
+function endExternalCapture(){externalCapture=false;captureEnded=Date.now();if(captureFullscreen&&!document.fullscreenElement)$('restorePrompt').hidden=false;}
+function fullscreenChanged(){if(document.fullscreenElement){$('restorePrompt').hidden=true;return;}if(captureFullscreen&&(pending||externalCapture||(captureEnded&&Date.now()-captureEnded<2500)))$('restorePrompt').hidden=false;}
 
-<script src="vendor/spidgets-core.min.js"></script>
-<script src="widgets/chart-widget.js"></script>
-<script src="widgets/weather-widget.js"></script>
-<link rel="stylesheet" href="main.css">
+function openControls(){
+  try{
+    if(!controlsWindow||controlsWindow.closed){
+      if(window.opener&&!window.opener.closed&&typeof window.opener.registerViewer==='function')controlsWindow=window.opener;
+      else controlsWindow=window.open('control.html?v=5.10','spidgetsControls','popup,width=840,height=760');
+    }
+    if(!controlsWindow){notify('Popup blocked. Allow popups for localhost or open control.html.');return;}
+    if(typeof controlsWindow.registerViewer==='function')controlsWindow.registerViewer(window);
+    controlsWindow.focus();
+    notify('Desktop controls are open on your main monitor. If focus does not change, use Alt+Tab.');
+  }catch(e){notify('Open http://localhost:8000/control.html on your main monitor. '+e.message);}
+}
+// Keep a recentered pitch/roll offset local to each yawed panel instead of
+// pitching the entire arc. Single-screen orientation is mathematically unchanged.
+function applyAnchor(){
+  const root=$('recliner').object3D;
+  if(!root)return;
+  const local=levelSides&&enabled.size>1;
+  root.rotation.set(local?0:anchorPitch,0,local?0:anchorRoll);
+  for(const n of Object.keys(panels)){
+    const rot=$(n+'Level').object3D?.rotation;
+    if(rot)rot.set(local?anchorPitch:0,0,local?anchorRoll:0);
+  }
+}
+function anchorFromOriginal(){const r=$('recliner').object3D?.rotation;if(r){anchorPitch=r.x;anchorRoll=r.z;}applyAnchor();redraw();}
+function installAnchorControls(){
+  const app=Alpine.store('app');
+  for(const [method,key] of [['center',null],['togglePitch','pitch'],['toggleRoll','roll']]){
+    const original=app[method];
+    app[method]=function(...args){const result=original.apply(this,args);if(!key||!this[key])anchorFromOriginal();return result;};
+  }
+}
+function syncFrame(name){const f=frame(name);try{f?.setOverlayHidden?.(hidden);f?.setPanelStream?.(streams[name]);}catch{}}
+function redraw(){const room=$('room');if(typeof room.rerender==='function')room.rerender();}
+function layout(){
+  // Match the v3 center panel's zoom. Space side panels by their angular width.
+  const screen=$('mirrorScreen');const width=Number(screen.width)||1333.33;
+  const angle=Math.min(92,2*Math.atan(width*.0535*size/200)*180/Math.PI+3);
+  for(const [name,p] of Object.entries(panels)){
+    const arc=$(p.arc), group=$(p.group), visible=active(name);
+    if(name!=='center'){
+      const yaw=(name==='left'?1:-1)*angle;
+      arc.setAttribute('rotation',`0 ${yaw} 0`);
+      if(arc.object3D)arc.object3D.rotation.y=yaw*Math.PI/180;
+    }
+    arc.setAttribute('visible',visible?'1':'0');
+    if(arc.object3D)arc.object3D.visible=visible;
+    // Explicit CSS visibility also handles renderer versions that ignore ancestor visibility.
+    const element=$(p.screen).object3D?.element;
+    if(element)element.style.visibility=visible?'':'hidden';
+    group.setAttribute('scale',`${size} ${size} ${size}`);
+    if(group.object3D)group.object3D.scale.setScalar(size);
+  }
+  applyAnchor();
+  $('levelButton').textContent='Level sides: '+(levelSides?'On':'Off');
+  $('levelButton').setAttribute('aria-pressed',String(levelSides));
+  const app=Alpine.store('app');
+  for(const key of ['roll','pitch']){const b=$(key+'Button');b.textContent=key[0].toUpperCase()+key.slice(1)+(app[key]?' On':' Off');b.setAttribute('aria-pressed',String(app[key]));}
+  $('zoomLabel').textContent=Math.round(size*100)+'%';
+  for(const [idx,name] of ['left','center','right'].entries()){const b=$('mode'+(idx+1));b.classList.toggle('selected',active(name));b.setAttribute('aria-pressed',String(active(name)));b.title=streams[name]?'Change, stop or remove '+name+' screen':active(name)?'Share or remove '+name+' screen':'Add and share '+name+' screen';}
+  $('viewerIdentity').hidden=Object.values(streams).some(Boolean);
+  $('emptyGuide').textContent=enabled.size?'↓ Look toward the labeled AR screen ↓':'No screens enabled. Use the desktop controls or Ctrl + Alt + 1 / 2 / 3.';
+  redraw();
+}
+function stopCapture(name){const old=streams[name];streams[name]=null;if(old)old.getTracks().forEach(t=>t.stop());syncFrame(name);layout();}
+function stopAll(){for(const name of Object.keys(panels))stopCapture(name);notify('All sharing stopped.');}
+// A same-origin control window can obtain permission in its own click handler
+// and hand the live MediaStream to this viewer (no video serialization needed).
+function acceptCapture(name,next){
+  if(!panels[name]||!active(name)||!next?.getVideoTracks?.().length){next?.getTracks?.().forEach(t=>t.stop());return false;}
+  const old=streams[name];streams[name]=next;if(old)old.getTracks().forEach(t=>t.stop());
+  const track=next.getVideoTracks()[0];track.addEventListener('ended',()=>{if(streams[name]===next){stopCapture(name);notify('Sharing ended for '+name+'.');}},{once:true});
+  syncFrame(name);layout();notify('Sharing '+name+'. Control the original Windows monitor or application.');return true;
+}
+let hudChoicePanel=null;
+// Keep the HUD menu inside the ordinary page, without modal top-layer or autofocus changes.
+function closeHudChoice(){ $('hudShareChoice').hidden=true; hudChoicePanel=null; }
+function traceHud(stage){console.info('[AR HUD]',stage,{elementFullscreen:!!document.fullscreenElement,windowFocused:document.hasFocus(),outer:[window.outerWidth,window.outerHeight],inner:[window.innerWidth,window.innerHeight]});}
+
+function chooseHudScreen(name){
+  if(!panels[name]||pending)return;
+  if(!active(name)){closeHudChoice();startCapture(name);return;}
+  hudChoicePanel=name;
+  const sharing=!!streams[name];
+  $('hudChoiceTitle').textContent=name[0].toUpperCase()+name.slice(1)+' Screen';
+  $('hudChoiceText').textContent=sharing?'Keep the current capture, select a different source, stop sharing, or remove this screen.':'Choose a capture source or remove this empty screen.';
+  $('hudKeep').textContent=sharing?'Keep current / Cancel':'Cancel';
+  $('hudChange').textContent=sharing?'Change source':'Share screen';
+  $('hudStop').hidden=!sharing;
+  $('hudShareChoice').hidden=false;traceHud('menu opened');
+}
+function removePanel(name){enabled.delete(name);stopCapture(name);notify(name+' screen removed.');}
+
+async function startCapture(name){
+  if(!panels[name]||pending)return;
+  if(!navigator.mediaDevices?.getDisplayMedia){notify('Screen capture unavailable. Open localhost:8000 in Chrome or Edge.');return;}
+  pending=true;beginExternalCapture();traceHud('native source picker requested');notify('Choose a source for the '+name+' panel.');
+  try{
+    const next=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:60,max:60},cursor:'always'},audio:false});
+    // Enable a previously disabled screen only after the picker succeeds.
+    const wasActive=active(name);enabled.add(name);
+    if(!acceptCapture(name,next)&&!wasActive){enabled.delete(name);layout();}
+  }catch(e){notify((e.name==='NotAllowedError'||e.name==='AbortError')?'Source selection canceled. Previous sharing retained.':e.name+': '+e.message+' (previous capture retained)');}
+  finally{pending=false;endExternalCapture();traceHud('native source picker finished');}
+}
+function bindHud(){
+  // Direct listeners avoid inline event name lookup and Alpine binding collisions.
+  const hud=$('toolbar');document.body.append(hud,$('hudShareChoice'));
+  for(const b of hud.querySelectorAll('button[data-command]'))b.addEventListener('click',e=>{e.stopPropagation();command(b.dataset.command);});
+  for(const b of hud.querySelectorAll('button[data-panel]'))b.addEventListener('click',e=>{e.stopPropagation();chooseHudScreen(b.dataset.panel);});
+  $('hudStopAll').addEventListener('click',stopAll);
+  $('hudControls').addEventListener('click',openControls);
+  $('dismissRestore').addEventListener('click',()=>{$('restorePrompt').hidden=true;captureFullscreen=false;});
+  document.addEventListener('fullscreenchange',()=>{traceHud('fullscreen changed');fullscreenChanged();});
+  $('hudKeep').addEventListener('click',closeHudChoice);
+  $('hudChange').addEventListener('click',()=>{const n=hudChoicePanel;closeHudChoice();if(n)startCapture(n);});
+  $('hudStop').addEventListener('click',()=>{const n=hudChoicePanel;closeHudChoice();if(n)stopCapture(n);});
+  $('hudRemove').addEventListener('click',()=>{const n=hudChoicePanel;closeHudChoice();if(n)removePanel(n);});
+}
+function togglePanel(name){if(active(name)){enabled.delete(name);if(streams[name])stopCapture(name);}else{enabled.add(name);}layout();notify(name[0].toUpperCase()+name.slice(1)+' screen '+(active(name)?'enabled. Select a source.':'disabled.'));}
+function command(action){if(action.startsWith('gyroResult:')){applyRecoveryResult(action.slice(11));return;}if(action==='gyro'){restartGyro();return;}if(action==='gyroAuto'){setAutoRecovery(!autoRecovery);return;}const app=Alpine.store('app');switch(action){
+case 'center':app.center();layout();break;case 'pitch':app.togglePitch();layout();break;case 'roll':app.toggleRoll();layout();break;
+case 'hide':closeHudChoice();hidden=!hidden;$('toolbar').hidden=hidden;for(const n of Object.keys(panels))syncFrame(n);break;
+case 'plus':case 'minus':case 'reset':size=action==='reset'?1:Math.max(.3,Math.min(2.5,size*(action==='plus'?1.1:1/1.1)));layout();break;
+case 'level':levelSides=!levelSides;layout();break;
+case 'one':togglePanel('left');break;case 'two':togglePanel('center');break;case 'three':togglePanel('right');break;}}
+function mirrorKeys(e){if(!$('hudShareChoice').hidden){if(e.code==='Escape'){e.preventDefault();closeHudChoice();}return;}if(e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;const action=({KeyG:'gyro',KeyC:'center',KeyP:'pitch',KeyR:'roll',KeyH:'hide',Equal:'plus',NumpadAdd:'plus',Minus:'minus',NumpadSubtract:'minus',Digit0:'reset',Numpad0:'reset',Digit1:'one',Digit2:'two',Digit3:'three'})[e.code];if(action){e.preventDefault();command(action);}}
+window.addEventListener('keydown',mirrorKeys);
+window.addEventListener('resize',()=>requestAnimationFrame(layout));
+// Frames notify us when ready, including after a reload.
+function panelReady(name){if(panels[name]){syncFrame(name);layout();}}
+installAnchorControls();
+bindHud();
+window.addEventListener('load',()=>{layout();try{window.opener?.registerViewer?.(window);}catch{}});requestAnimationFrame(layout);
+window.addEventListener('pagehide',()=>{for(const s of Object.values(streams))if(s)s.getTracks().forEach(t=>t.stop());});
+// Watch the same IMU event stream as the original renderer, without changing rendering.
+const RECOVERY_URL='http://127.0.0.1:8765';
+const STALE_MS=8000;
+let autoRecovery=false;
+try{autoRecovery=localStorage.getItem('rokidAutoRecoveryV57')==='on';}catch{}
+let lastGyro=0, recoverySince=0, attempted=false, gyroBusy=false, helperReady=null;
+let calibrationUntil=0, calibrationExpectedEnd=0, calibrationMessage='', gyroNote='', lastWatch=Date.now(), watchdogGrace=0;
+const gyroSocket=window.__spidgetsSockets?.[1]||socket;
+let socketError='';
+function getGyroState(){const now=Date.now();let status='Waiting for tracking data';
+  if(gyroBusy)status='Requesting restart…';
+  else if(!gyroSocket.connected)status=recoverySince&&now-recoverySince<12000?'Reconnecting to tracking server…':'Tracking connection disconnected';
+  else if(now<calibrationUntil)status='Calibrating — automatic recovery paused';
+  else if(recoverySince&&now-recoverySince<12000)status='Restarting gyroscope…';
+  else if(lastGyro&&now-lastGyro<STALE_MS)status='Gyroscope connected';
+  else if(lastGyro)status='Tracking data stalled';
+  else if(gyroSocket.connected)status='Server connected — waiting for sensor';
+  const calibrating=now<calibrationUntil;
+  return {status,auto:autoRecovery,helperReady,note:gyroNote,calibrating,calibrationSeconds:calibrating?Math.max(0,Math.ceil((calibrationExpectedEnd-now)/1000)):0,canCalibrate:!!(gyroSocket.connected&&lastGyro&&now-lastGyro<STALE_MS&&!calibrating&&!gyroBusy&&!recoverySince),calibrationMessage};
+}
+function setAutoRecovery(on){autoRecovery=!!on;try{localStorage.setItem('rokidAutoRecoveryV57',autoRecovery?'on':'off');}catch{} }
+gyroSocket.on('connect',()=>{socketError='';gyroNote='Tracking connection restored; waiting for sensor data.';});
+gyroSocket.on('disconnect',reason=>{lastGyro=0;socketError=String(reason||'unknown reason');gyroNote='Tracking socket disconnected: '+socketError+'. Existing screen shares are kept open.';});
+gyroSocket.on('connect_error',error=>{socketError=String(error?.message||error||'unknown error');if(!gyroBusy&&!recoverySince)gyroNote='Socket connection error: '+socketError+'. Check whether the Spidgets server console is running. If it has stopped, run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat with both browser windows left open.';});
+function startCalibration(){
+  if(!getGyroState().canCalibrate)throw new Error('Calibration requires a healthy tracking connection and no active recovery.');
+  const now=Date.now();calibrationExpectedEnd=now+60000;calibrationUntil=now+70000;
+  calibrationMessage='Calibration requested. Keep the glasses still for 60 seconds.';
+  gyroSocket.emit('calibrate');
+}
+gyroSocket.on('status',msg=>{const text=String(msg),now=Date.now();
+  if(/calibration starts|first time setup/i.test(text)){calibrationExpectedEnd=now+60000;calibrationUntil=now+70000;calibrationMessage=text;}
+  else if(/started yaw drift/i.test(text)){calibrationExpectedEnd=now+55000;calibrationUntil=now+65000;calibrationMessage=text;}
+  else if(now<calibrationUntil&&/seconds remaining/i.test(text)){calibrationMessage=text;}
+  else if(/calibration saved|calibration cancelled/i.test(text)){
+    calibrationUntil=0;calibrationExpectedEnd=0;watchdogGrace=now+STALE_MS;
+    calibrationMessage=/saved/i.test(text)?'Calibration saved. Put on the glasses, look straight ahead and recenter (Ctrl + Alt + C).':'Calibration cancelled. Wait for tracking to return before retrying.';
+  }
+});
+gyroSocket.on('cam',v=>{
+  // The server also emits an all-zero fallback for unparseable driver output.
+  if(!Array.isArray(v)||!v.slice(0,3).every(Number.isFinite)||v.length<3||(!v[3]&&v[0]===0&&v[1]===0&&v[2]===0))return;
+  const recovering=!!recoverySince;
+  lastGyro=Date.now();attempted=false;recoverySince=0;
+  if(recovering)gyroNote='Tracking restored. Look straight ahead and recenter (Ctrl + Alt + C).';
+  else if(gyroNote.startsWith('Tracking connection restored'))gyroNote='';
+});
+async function helperRequest(path,method){const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),3500);try{const response=await fetch(RECOVERY_URL+path,{method,headers:{'X-Rokid-Recovery':'1'},cache:'no-store',signal:abort.signal});if(!response.ok)throw new Error('Recovery helper HTTP '+response.status);return await response.text();}finally{clearTimeout(timer);}}
+async function checkHelper(){try{helperReady=(await helperRequest('/health','GET'))==='ready';}catch{helperReady=false;}}
+function applyRecoveryResult(result){attempted=true;
+  if(result==='restarting'||result==='cooldown'){recoverySince=Date.now();if(!gyroSocket.connected){try{gyroSocket.connect?.();}catch{}}gyroNote='Waiting for Spidgets to restart the sensor. Your screen shares stay open.';}
+  else {recoverySince=0;gyroNote=result==='server-not-found'?'Spidgets server not found. Run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat again with both browser windows left open.':result==='driver-not-found'?'Sensor process not found or inaccessible. Wait briefly, then retry.':'Gyroscope restart failed.';}
+}
+async function restartGyro(){if(Date.now()<calibrationUntil){notify('Calibration in progress. Wait for it to finish before restarting tracking.');return;}if(gyroBusy)return;gyroBusy=true;attempted=true;gyroNote='';if(!gyroSocket.connected){try{gyroSocket.connect?.();}catch{}gyroBusy=false;gyroNote='Reconnecting to the tracking socket first. If the server console has stopped, run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat. No sensor process was terminated.';updateGyroHud();notify(gyroNote);return;}try{const result=await helperRequest('/restart','POST');helperReady=true;applyRecoveryResult(result);
+}catch{helperReady=false;gyroNote='Recovery helper unavailable. Try Ctrl + Alt + G, or check the hotkey command window.';}finally{gyroBusy=false;updateGyroHud();if(gyroNote)notify(gyroNote);}}
+function updateGyroHud(){const g=getGyroState(),status=$('hudGyroStatus');status.textContent=g.status;status.dataset.live=String(g.status==='Gyroscope connected');status.title=g.note||g.status;$('hudGyro').disabled=gyroBusy||g.calibrating;}
+checkHelper();setInterval(checkHelper,5000);
+setInterval(()=>{const now=Date.now();if(calibrationUntil&&now>=calibrationUntil){calibrationUntil=0;calibrationExpectedEnd=0;watchdogGrace=now+STALE_MS;attempted=true;calibrationMessage='No calibration completion message received. Check the server console before retrying.';}updateGyroHud();if(now-lastWatch>4000)watchdogGrace=now+STALE_MS;lastWatch=now;
+  // Require a previously healthy stream, a live socket and a ready helper.
+  // One automatic restart per outage; no repeated reset loop during a failure.
+  if(autoRecovery&&helperReady&&gyroSocket.connected&&lastGyro&&now-lastGyro>=STALE_MS&&now>=calibrationUntil&&now>=watchdogGrace&&!attempted&&!gyroBusy&&!recoverySince){restartGyro();}
+},1000);
+
+let session=null,last=0,busy=false;setInterval(async()=>{if(busy)return;busy=true;try{const r=await fetch('hotkeys-state.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const data=await r.json();if(session!==data.session){session=data.session;last=data.events.length?data.events[data.events.length-1].id:0;return;}for(const e of data.events){if(e.id>last){last=e.id;command(e.action);}}}catch{}finally{busy=false;}},200);
+</script></body></html>
