@@ -2,6 +2,8 @@
 
 **Version 5.10 · Windows · Experimental open-source project**
 
+**Tested on Windows 11 with Rokid Max. Likely to work with Rokid Max 2 and Rokid Air.**
+
 A head-tracked desktop viewer for AR glasses, based on [Spidgets 3DoF](https://github.com/3rl-io/spidgets-3dof). Mirror a Windows desktop, application window or browser tab onto up to three virtual screens arranged around you. Turn your head to view adjacent screens while the virtual panels remain anchored by three-degree-of-freedom (3DoF) rotational tracking.
 
 Designed for desktop productivity, web browsing and movies. A separate desktop control page allows you to manage screen sharing and tracking without having to find controls inside the glasses.
@@ -30,7 +32,7 @@ No Node.js or compiler installation should be needed when using the original bun
 
 ## Installation
 
-1. Download and extract the **complete repository** (Code → Download ZIP), or download a complete package from Releases if one is available. Do not run the application from inside the ZIP archive.
+1. Download and extract the **complete repository** (Code → Download ZIP). Do not run the application from inside the ZIP archive.
 2. Keep the original `bin` and `webroot` directories intact. The launcher should be in the same folder as both directories.
 3. Connect the glasses. For first-time calibration, take them off and place them upright on a stable, flat surface. Keep them plugged in and completely still until the calibration finishes.
 4. In Windows, press **Win + P** and choose **Extend**, not Duplicate. In Settings → System → Display, arrange the monitors in the order you want. For a first-generation Rokid Max, start with 1920 × 1080 at 100% scaling for captured desktops and the glasses to improve clarity. Other resolutions can work but may be resampled.
