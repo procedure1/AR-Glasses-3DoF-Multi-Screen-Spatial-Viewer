@@ -17,11 +17,51 @@ public static class RokidHotkeys {
  static readonly object recoveryLock=new object();
  static DateTime lastRestart=DateTime.MinValue;
  static string bin;
+ static volatile string spatialStatus="idle";
+ static bool spatialBusy=false;
+ static string RestartSpatialServer() {
+  lock(recoveryLock) {
+   if(spatialBusy) return "busy";
+   if(!File.Exists(Path.Combine(bin,"ar-server.exe"))||!File.Exists(Path.Combine(bin,"euler_60.exe"))) return "missing-server-files";
+   spatialBusy=true; spatialStatus="restarting";
+   Thread t=new Thread(RestartSpatialWorker);t.IsBackground=true;t.Start();return "accepted";
+  }
+ }
+ static void StopMatching(string name,string exe) {
+  foreach(Process p in Process.GetProcessesByName(name)) { using(p) {
+   if(!Matches(p,exe)) continue;
+   try { if(!p.HasExited){p.Kill();if(!p.WaitForExit(5000))throw new Exception(exe+" did not exit");} }
+   catch(InvalidOperationException) { if(!p.HasExited)throw; }
+  } }
+ }
+ static void RestartSpatialWorker() {
+  try {
+   // Stop the parent first so it cannot respawn euler_60 while we clean up its old process.
+   StopMatching("ar-server","ar-server.exe");StopMatching("euler_60","euler_60.exe");
+   spatialStatus="starting";
+   var info=new ProcessStartInfo(Path.Combine(bin,"ar-server.exe"));
+   info.WorkingDirectory=Path.GetDirectoryName(bin);info.UseShellExecute=true;
+   using(Process p=Process.Start(info)) {
+    if(p==null)throw new Exception("Server did not start");
+    bool ok=false;
+    for(int n=0;n<20;n++){
+     if(p.HasExited)throw new Exception("Server exited with code "+p.ExitCode);
+     try {var req=(HttpWebRequest)WebRequest.Create("http://localhost:8000/control.html");req.Proxy=null;req.Timeout=1000;req.ReadWriteTimeout=1000;using(var response=(HttpWebResponse)req.GetResponse()){ok=response.StatusCode==HttpStatusCode.OK;}}catch(WebException){}
+     if(ok){Thread.Sleep(250);if(p.HasExited)throw new Exception("Server exited after startup");break;}
+     Thread.Sleep(500);
+    }
+    if(!ok)throw new Exception("Local server did not respond");
+   }
+   spatialStatus="ready";Console.WriteLine("Spatial server restarted; browser windows were left open.");
+  }catch(Exception e){spatialStatus="failed";Console.WriteLine("Spatial server restart failed: "+e.Message);}
+  finally{lock(recoveryLock){spatialBusy=false;lastRestart=DateTime.UtcNow;}}
+ }
  static bool Matches(Process p,string exe) {
   try { return String.Equals(Path.GetFullPath(p.MainModule.FileName),Path.Combine(bin,exe),StringComparison.OrdinalIgnoreCase); } catch { return false; }
  }
  static string Restart() {
   lock(recoveryLock) {
+   if(spatialBusy) return "cooldown";
    if((DateTime.UtcNow-lastRestart).TotalSeconds<5) return "cooldown";
    bool server=false;
    foreach(Process p in Process.GetProcessesByName("ar-server")) { using(p) { if(Matches(p,"ar-server.exe")) server=true; } }
@@ -50,11 +90,13 @@ public static class RokidHotkeys {
    for(int i=1;i<lines.Length;i++){int colon=lines[i].IndexOf(':');if(colon>0)headers[lines[i].Substring(0,colon).Trim()]=lines[i].Substring(colon+1).Trim();}
    string origin,host,marker; headers.TryGetValue("Origin",out origin); headers.TryGetValue("Host",out host); headers.TryGetValue("X-Rokid-Recovery",out marker);
    if((origin!="http://localhost:8000"&&origin!="http://127.0.0.1:8000")||host!="127.0.0.1:8765"){Reply(s,403,"forbidden",null);return;}
-   if(req[1]!="/restart"&&req[1]!="/health"){Reply(s,400,"bad-path",origin);return;}
+   if(req[1]!="/restart"&&req[1]!="/health"&&req[1]!="/restart-server"&&req[1]!="/server-status"){Reply(s,400,"bad-path",origin);return;}
    if(req[0]=="OPTIONS"){Reply(s,204,"",origin);return;}
    if(marker!="1"){Reply(s,403,"forbidden",origin);return;}
    if(req[0]=="GET"&&req[1]=="/health"){Reply(s,200,"ready",origin);return;}
    if(req[0]=="POST"&&req[1]=="/restart"){Reply(s,200,Restart(),origin);return;}
+   if(req[0]=="GET"&&req[1]=="/server-status"){Reply(s,200,spatialStatus,origin);return;}
+   if(req[0]=="POST"&&req[1]=="/restart-server"){Reply(s,200,RestartSpatialServer(),origin);return;}
    Reply(s,400,"bad-method",origin);
   }
  }

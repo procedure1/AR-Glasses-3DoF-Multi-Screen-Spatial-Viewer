@@ -1,19 +1,19 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>AR Glasses 3DoF Multi-Screen Spatial Viewer v5.10</title></head><body>
+<html><head><meta charset="utf-8"><title>AR Glasses 3DoF Multi-Screen Spatial Viewer v5.16</title></head><body>
 <script src="vendor/socket.io.min.js"></script><script src="vendor/alpinejs.min.js"></script><!-- Observe the upstream sockets without changing how they are created. app.js makes one command socket and one renderer socket. -->
 <script>window.__spidgetsSockets=[];window.__originalSpidgetsIo=window.io;if(typeof window.io==='function'){window.io=new Proxy(window.io,{apply(target,that,args){const result=Reflect.apply(target,that,args);window.__spidgetsSockets.push(result);return result;}});}</script>
 <script src="app.js"></script><script>if(window.__originalSpidgetsIo){window.io=window.__originalSpidgetsIo;delete window.__originalSpidgetsIo;}</script>
 <s-room background="transparent" id="room">
   <s-group camera scroll-swipe="headset" id="camera"></s-group>
   <s-group id="recliner">
-    <s-group id="leftArc" rotation="0 42 0" visible="0"><s-group id="leftLevel"><s-group zone="0"><s-group id="leftSize"><s-screen iframe-src="mirror.html?panel=left&v=5.9" zoom=".8" id="leftScreen"></s-screen></s-group></s-group></s-group></s-group>
-    <s-group id="centerArc"><s-group id="centerLevel"><s-group zone="0"><s-group id="sizeGroup"><s-screen iframe-src="mirror.html?panel=center&v=5.9" zoom=".8" id="mirrorScreen"></s-screen></s-group></s-group></s-group></s-group>
-    <s-group id="rightArc" rotation="0 -42 0" visible="0"><s-group id="rightLevel"><s-group zone="0"><s-group id="rightSize"><s-screen iframe-src="mirror.html?panel=right&v=5.9" zoom=".8" id="rightScreen"></s-screen></s-group></s-group></s-group></s-group>
+    <s-group id="leftArc" rotation="0 42 0" visible="0"><s-group id="leftLevel"><s-group zone="0"><s-group id="leftSize"><s-screen iframe-src="mirror.html?panel=left&v=5.16" zoom=".8" id="leftScreen"></s-screen></s-group></s-group></s-group></s-group>
+    <s-group id="centerArc"><s-group id="centerLevel"><s-group zone="0"><s-group id="sizeGroup"><s-screen iframe-src="mirror.html?panel=center&v=5.16" zoom=".8" id="mirrorScreen"></s-screen></s-group></s-group></s-group></s-group>
+    <s-group id="rightArc" rotation="0 -42 0" visible="0"><s-group id="rightLevel"><s-group zone="0"><s-group id="rightSize"><s-screen iframe-src="mirror.html?panel=right&v=5.16" zoom=".8" id="rightScreen"></s-screen></s-group></s-group></s-group></s-group>
   </s-group>
 </s-room>
 <div class="overlay" id="toolbar">
-  <div class="tools"><button type="button" id="rollButton" data-command="roll">Roll On</button><button type="button" id="pitchButton" data-command="pitch">Pitch On</button><button type="button" data-command="minus">−</button><button type="button" data-command="center">Center</button><button type="button" data-command="plus">+</button><button type="button" id="zoomLabel" data-command="reset" title="Reset zoom">100%</button><button type="button" data-command="hide">Hide (H)</button></div>
-  <div class="tools"><button type="button" id="mode1" data-panel="left">Left Screen</button><button type="button" id="mode2" data-panel="center">Center Screen</button><button type="button" id="mode3" data-panel="right">Right Screen</button><button type="button" id="hudStopAll">Stop all</button><button type="button" id="hudControls">Show desktop controls</button><span id="fullscreenHint">F11: Fullscreen</span><button type="button" id="levelButton" data-command="level">Level sides: On</button><button type="button" id="hudGyro" data-command="gyro" title="Ctrl + Alt + G">Restart gyro</button><span id="hudGyroStatus" role="status">Waiting for tracking</span></div><div id="notice" role="status"></div>
+  <div class="tools"><button type="button" id="rollButton" data-command="roll">Roll On</button><button type="button" id="pitchButton" data-command="pitch">Pitch On</button><button type="button" data-command="minus">−</button><button type="button" data-command="center">Center</button><button type="button" data-command="plus" title="Zoom in (maximum 400%)">+</button><button type="button" id="zoomLabel" data-command="reset" title="Reset zoom">100%</button><button type="button" data-command="hide">Hide (H)</button></div>
+  <div class="tools"><button type="button" id="mode1" data-panel="left">Left Screen</button><button type="button" id="mode2" data-panel="center">Center Screen</button><button type="button" id="mode3" data-panel="right">Right Screen</button><button type="button" id="hudStopAll">Stop all</button><span id="hudWideControls" hidden><button type="button" id="hudWideShare">Share ultrawide</button></span><select id="hudDisplayMode" aria-label="Desktop mode" title="Changing mode stops sharing, except between Dual Left and Dual Right"><option value="normal">Normal</option><option value="dual">Dual Left</option><option value="dual-right">Dual Right</option><option value="triple">Triple 48:9</option></select><span id="fullscreenHint">F11: Fullscreen</span><button type="button" id="levelButton" data-command="level">Level sides: On</button><button type="button" id="hudGyro" data-command="gyro" title="Ctrl + Alt + G">Restart gyro</button><span id="hudGyroStatus" role="status">Waiting for tracking</span></div><div id="notice" role="status"></div>
 </div>
 <div id="viewerIdentity"><strong>AR Glasses 3DoF Multi-Screen Spatial Viewer</strong><span id="emptyGuide">↓ Look toward the labeled AR screen ↓</span></div>
 <div id="restorePrompt" hidden><span>Press F11 in this viewer to restore fullscreen.</span> <button id="dismissRestore" type="button" aria-label="Dismiss fullscreen reminder">×</button></div>
@@ -23,7 +23,7 @@
 html,body{margin:0;background:#000}html,body,*{cursor:default!important}button{cursor:pointer!important}
 /* The spatial renderer contains full-window transformed iframe layers. Keep the HUD in an independent, topmost stacking layer. */
 #toolbar{position:fixed!important;z-index:2147483647!important;isolation:isolate;left:0;right:0;top:auto!important;bottom:10px;width:100%;text-align:center;pointer-events:none!important;opacity:1!important;transform:none!important}
-#toolbar button{pointer-events:auto!important;touch-action:manipulation;position:relative;background:rgba(0,16,32,.82);color:white;border:1px solid #537083;border-radius:6px}
+ #hudDisplayMode{pointer-events:auto!important;background:#101b28;color:white;border:1px solid #537083;border-radius:6px;font:clamp(12px,1vw,19px) system-ui;padding:4px;cursor:pointer!important}#hudWideControls{pointer-events:auto!important}#toolbar button{pointer-events:auto!important;touch-action:manipulation;position:relative;background:rgba(0,16,32,.82);color:white;border:1px solid #537083;border-radius:6px}
 #toolbar button:hover,#toolbar button:focus-visible{background:#285577;outline:2px solid #a9d9f4}
 #toolbar[hidden],#toolbar [hidden],#hudShareChoice [hidden]{display:none!important}.tools{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:5px}.overlay button{font-size:clamp(12px,1.0vw,19px);height:auto;min-height:32px;padding:4px 8px}.overlay button.selected{outline:2px solid #75cbdc;background:#285577!important}#notice:empty{display:none}#notice{color:#fff;font:16px Arial;text-shadow:0 1px 3px #000}
 #hudShareChoice{color:#fff;background:#191e26;border:1px solid #7192aa;border-radius:12px;padding:22px;width:min(560px,85vw);text-align:center;pointer-events:auto!important;z-index:2147483647}#hudShareChoice{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);box-sizing:border-box;box-shadow:0 12px 40px #000b}#hudShareChoice[hidden]{display:none!important}#hudShareChoice button{pointer-events:auto!important;font:16px system-ui;padding:12px;border:1px solid #567189;border-radius:6px;background:#24364a;color:white}#hudChange{background:#285577!important}#hudStop,#hudRemove{color:#ffb8b8!important}
@@ -40,27 +40,27 @@ let anchorPitch=0, anchorRoll=0, controlsWindow=null;
 const $=id=>document.getElementById(id);
 const panels={left:{arc:'leftArc',group:'leftSize',screen:'leftScreen'},center:{arc:'centerArc',group:'sizeGroup',screen:'mirrorScreen'},right:{arc:'rightArc',group:'rightSize',screen:'rightScreen'}};
 const streams={left:null,center:null,right:null};
+let desktopMode='normal',wideStream=null,normalPanels=['center'],wideEpoch=0,wideDimensions=null;
+function isDualMode(mode){return mode==='dual'||mode==='dual-right';}
+function wideCount(){return isDualMode(desktopMode)?2:3;}
+function wideNames(){return desktopMode==='dual'?['left','center']:desktopMode==='dual-right'?['center','right']:['left','center','right'];}
+function wideState(){const track=wideStream?.getVideoTracks()[0], settings=track?.getSettings()||{};const w=wideDimensions?.width||settings.width||0,h=wideDimensions?.height||settings.height||0;return {label:track?.label||'',width:w,height:h,expectedWidth:wideCount()*1920,count:wideCount(),displaySurface:settings.displaySurface||''};}
+function reportWideDimensions(name,stream,width,height){if(stream===wideStream&&active(name)&&width>0&&height>0)wideDimensions={width,height};}
+function stopWide(){wideEpoch++;const old=wideStream;wideStream=null;wideDimensions=null;if(old)old.getTracks().forEach(t=>t.stop());for(const n of Object.keys(panels))syncFrame(n);layout();}
+function setDesktopMode(mode){if(!['normal','dual','dual-right','triple'].includes(mode)||mode===desktopMode||pending||externalCapture)return false;closeHudChoice();if(isDualMode(desktopMode)&&isDualMode(mode)){desktopMode=mode;enabled.clear();for(const n of wideNames())enabled.add(n);for(const n of Object.keys(panels))syncFrame(n);layout();notify(mode==='dual'?'Dual Left: left and center panels.':'Dual Right: center and right panels.');return true;}if(desktopMode==='normal'){normalPanels=[...enabled];for(const n of Object.keys(panels))stopCapture(n);}else stopWide();desktopMode=mode;enabled.clear();for(const n of mode==='normal'?normalPanels:wideNames())enabled.add(n);for(const n of Object.keys(panels))syncFrame(n);layout();notify(mode==='normal'?'Normal mode. Select independent sources.':'Ultrawide mode. Share one entire '+(wideCount()*1920)+' × 1080 display.');return true;}
+function acceptWideCapture(next,mode){if(mode!==desktopMode||desktopMode==='normal'||!next?.getVideoTracks?.().length){next?.getTracks?.().forEach(t=>t.stop());return false;}const track=next.getVideoTracks()[0];if(track.getSettings().displaySurface&&track.getSettings().displaySurface!=='monitor'){next.getTracks().forEach(t=>t.stop());notify('Choose Entire Screen, not a window or tab.');return false;}const old=wideStream;wideStream=next;wideDimensions=null;if(old)old.getTracks().forEach(t=>t.stop());track.addEventListener('ended',()=>{if(wideStream===next){stopWide();notify('Ultrawide sharing ended.');}},{once:true});for(const n of Object.keys(panels))syncFrame(n);layout();notify('Ultrawide desktop shared. Use the original Windows desktop to move the mouse.');return true;}
+function wideOptions(mode){return {video:{width:{ideal:isDualMode(mode)?3840:5760},height:{ideal:1080},frameRate:{ideal:60,max:60},cursor:'always',displaySurface:'monitor'},audio:false};}
+async function startWideCapture(){if(pending||externalCapture||desktopMode==='normal')return;const mode=desktopMode;pending=true;beginExternalCapture();try{const next=await navigator.mediaDevices.getDisplayMedia(wideOptions(mode));acceptWideCapture(next,mode);}catch(e){notify('Ultrawide selection canceled or failed: '+e.message);}finally{pending=false;endExternalCapture();layout();}}
+
 function active(name){return enabled.has(name);}
 function frame(name){return $(panels[name].screen).iframe?.contentWindow;}
 function notify(text){$('notice').textContent=text;}
-function getMirrorState(){const app=Alpine.store('app');return {mode:enabled.size,activePanels:[...enabled],zoom:Math.round(size*100),hidden,pitch:app.pitch,roll:app.roll,levelSides,gyro:getGyroState(),streams:Object.fromEntries(Object.entries(streams).map(([n,s])=>[n,s?{label:s.getVideoTracks()[0]?.label||'Sharing'}:null]))};}
+function getMirrorState(){const app=Alpine.store('app');return {desktopMode,wide:wideState(),capturePending:pending||externalCapture,mode:enabled.size,activePanels:[...enabled],zoom:Math.round(size*100),hidden,pitch:app.pitch,roll:app.roll,levelSides,gyro:getGyroState(),streams:Object.fromEntries(Object.entries(streams).map(([n,s])=>[n,s?{label:s.getVideoTracks()[0]?.label||'Sharing'}:null]))};}
 let externalCapture=false, captureFullscreen=false, captureEnded=0;
 function beginExternalCapture(){externalCapture=true;captureFullscreen=!!document.fullscreenElement;captureEnded=0;}
 function endExternalCapture(){externalCapture=false;captureEnded=Date.now();if(captureFullscreen&&!document.fullscreenElement)$('restorePrompt').hidden=false;}
 function fullscreenChanged(){if(document.fullscreenElement){$('restorePrompt').hidden=true;return;}if(captureFullscreen&&(pending||externalCapture||(captureEnded&&Date.now()-captureEnded<2500)))$('restorePrompt').hidden=false;}
 
-function openControls(){
-  try{
-    if(!controlsWindow||controlsWindow.closed){
-      if(window.opener&&!window.opener.closed&&typeof window.opener.registerViewer==='function')controlsWindow=window.opener;
-      else controlsWindow=window.open('control.html?v=5.10','spidgetsControls','popup,width=840,height=760');
-    }
-    if(!controlsWindow){notify('Popup blocked. Allow popups for localhost or open control.html.');return;}
-    if(typeof controlsWindow.registerViewer==='function')controlsWindow.registerViewer(window);
-    controlsWindow.focus();
-    notify('Desktop controls are open on your main monitor. If focus does not change, use Alt+Tab.');
-  }catch(e){notify('Open http://localhost:8000/control.html on your main monitor. '+e.message);}
-}
 // Keep a recentered pitch/roll offset local to each yawed panel instead of
 // pitching the entire arc. Single-screen orientation is mathematically unchanged.
 function applyAnchor(){
@@ -81,18 +81,20 @@ function installAnchorControls(){
     app[method]=function(...args){const result=original.apply(this,args);if(!key||!this[key])anchorFromOriginal();return result;};
   }
 }
-function syncFrame(name){const f=frame(name);try{f?.setOverlayHidden?.(hidden);f?.setPanelStream?.(streams[name]);}catch{}}
+function syncFrame(name){const f=frame(name);try{f?.setOverlayHidden?.(hidden);if(desktopMode==='normal')f?.setPanelStream?.(streams[name],null);else f?.setPanelStream?.(active(name)?wideStream:null,active(name)?{index:wideNames().indexOf(name),count:wideCount()}:null);}catch{}}
 function redraw(){const room=$('room');if(typeof room.rerender==='function')room.rerender();}
 function layout(){
   // Match the v3 center panel's zoom. Space side panels by their angular width.
   const screen=$('mirrorScreen');const width=Number(screen.width)||1333.33;
-  const angle=Math.min(92,2*Math.atan(width*.0535*size/200)*180/Math.PI+3);
+  // At 400% the panels occupy a wider angular span. Leave room between them.
+  const angle=Math.min(117,2*Math.atan(width*.0535*size/200)*180/Math.PI+3);
   for(const [name,p] of Object.entries(panels)){
     const arc=$(p.arc), group=$(p.group), visible=active(name);
     if(name!=='center'){
       const yaw=(name==='left'?1:-1)*angle;
       arc.setAttribute('rotation',`0 ${yaw} 0`);
       if(arc.object3D)arc.object3D.rotation.y=yaw*Math.PI/180;
+      // Identical placement and inward rotation in every mode; only visibility and source cropping differ.
     }
     arc.setAttribute('visible',visible?'1':'0');
     if(arc.object3D)arc.object3D.visible=visible;
@@ -109,16 +111,20 @@ function layout(){
   for(const key of ['roll','pitch']){const b=$(key+'Button');b.textContent=key[0].toUpperCase()+key.slice(1)+(app[key]?' On':' Off');b.setAttribute('aria-pressed',String(app[key]));}
   $('zoomLabel').textContent=Math.round(size*100)+'%';
   for(const [idx,name] of ['left','center','right'].entries()){const b=$('mode'+(idx+1));b.classList.toggle('selected',active(name));b.setAttribute('aria-pressed',String(active(name)));b.title=streams[name]?'Change, stop or remove '+name+' screen':active(name)?'Share or remove '+name+' screen':'Add and share '+name+' screen';}
-  $('viewerIdentity').hidden=Object.values(streams).some(Boolean);
+  $('viewerIdentity').hidden=!!wideStream||Object.values(streams).some(Boolean);
+  $('hudDisplayMode').value=desktopMode;
+  $('hudWideControls').hidden=desktopMode==='normal';
+  $('hudWideShare').textContent=wideStream?'Change ultrawide source':'Share ultrawide';
+  for(const id of ['mode1','mode2','mode3'])$(id).hidden=desktopMode!=='normal';
   $('emptyGuide').textContent=enabled.size?'↓ Look toward the labeled AR screen ↓':'No screens enabled. Use the desktop controls or Ctrl + Alt + 1 / 2 / 3.';
   redraw();
 }
 function stopCapture(name){const old=streams[name];streams[name]=null;if(old)old.getTracks().forEach(t=>t.stop());syncFrame(name);layout();}
-function stopAll(){for(const name of Object.keys(panels))stopCapture(name);notify('All sharing stopped.');}
+function stopAll(){if(desktopMode!=='normal'){stopWide();notify('Ultrawide sharing stopped.');return;}for(const name of Object.keys(panels))stopCapture(name);notify('All sharing stopped.');}
 // A same-origin control window can obtain permission in its own click handler
 // and hand the live MediaStream to this viewer (no video serialization needed).
 function acceptCapture(name,next){
-  if(!panels[name]||!active(name)||!next?.getVideoTracks?.().length){next?.getTracks?.().forEach(t=>t.stop());return false;}
+  if(desktopMode!=='normal'||!panels[name]||!active(name)||!next?.getVideoTracks?.().length){next?.getTracks?.().forEach(t=>t.stop());return false;}
   const old=streams[name];streams[name]=next;if(old)old.getTracks().forEach(t=>t.stop());
   const track=next.getVideoTracks()[0];track.addEventListener('ended',()=>{if(streams[name]===next){stopCapture(name);notify('Sharing ended for '+name+'.');}},{once:true});
   syncFrame(name);layout();notify('Sharing '+name+'. Control the original Windows monitor or application.');return true;
@@ -129,12 +135,13 @@ function closeHudChoice(){ $('hudShareChoice').hidden=true; hudChoicePanel=null;
 function traceHud(stage){console.info('[AR HUD]',stage,{elementFullscreen:!!document.fullscreenElement,windowFocused:document.hasFocus(),outer:[window.outerWidth,window.outerHeight],inner:[window.innerWidth,window.innerHeight]});}
 
 function chooseHudScreen(name){
-  if(!panels[name]||pending)return;
+  if(desktopMode!=='normal'||!panels[name]||pending)return;
   if(!active(name)){closeHudChoice();startCapture(name);return;}
   hudChoicePanel=name;
   const sharing=!!streams[name];
   $('hudChoiceTitle').textContent=name[0].toUpperCase()+name.slice(1)+' Screen';
   $('hudChoiceText').textContent=sharing?'Keep the current capture, select a different source, stop sharing, or remove this screen.':'Choose a capture source or remove this empty screen.';
+  $('hudRemove').hidden=false;
   $('hudKeep').textContent=sharing?'Keep current / Cancel':'Cancel';
   $('hudChange').textContent=sharing?'Change source':'Share screen';
   $('hudStop').hidden=!sharing;
@@ -143,7 +150,7 @@ function chooseHudScreen(name){
 function removePanel(name){enabled.delete(name);stopCapture(name);notify(name+' screen removed.');}
 
 async function startCapture(name){
-  if(!panels[name]||pending)return;
+  if(desktopMode!=='normal'||!panels[name]||pending)return;
   if(!navigator.mediaDevices?.getDisplayMedia){notify('Screen capture unavailable. Open localhost:8000 in Chrome or Edge.');return;}
   pending=true;beginExternalCapture();traceHud('native source picker requested');notify('Choose a source for the '+name+' panel.');
   try{
@@ -160,19 +167,20 @@ function bindHud(){
   for(const b of hud.querySelectorAll('button[data-command]'))b.addEventListener('click',e=>{e.stopPropagation();command(b.dataset.command);});
   for(const b of hud.querySelectorAll('button[data-panel]'))b.addEventListener('click',e=>{e.stopPropagation();chooseHudScreen(b.dataset.panel);});
   $('hudStopAll').addEventListener('click',stopAll);
-  $('hudControls').addEventListener('click',openControls);
+  $('hudDisplayMode').addEventListener('change',e=>{setDesktopMode(e.target.value);e.target.value=desktopMode;});
+  $('hudWideShare').addEventListener('click',()=>{if(pending||externalCapture)return;if(!wideStream){startWideCapture();return;}hudChoicePanel='wide';$('hudChoiceTitle').textContent='Ultrawide desktop';$('hudChoiceText').textContent='Change the single desktop source or stop sharing all its panels.';$('hudKeep').textContent='Keep current / Cancel';$('hudChange').textContent='Change source';$('hudStop').hidden=false;$('hudRemove').hidden=true;$('hudShareChoice').hidden=false;});
   $('dismissRestore').addEventListener('click',()=>{$('restorePrompt').hidden=true;captureFullscreen=false;});
   document.addEventListener('fullscreenchange',()=>{traceHud('fullscreen changed');fullscreenChanged();});
   $('hudKeep').addEventListener('click',closeHudChoice);
-  $('hudChange').addEventListener('click',()=>{const n=hudChoicePanel;closeHudChoice();if(n)startCapture(n);});
-  $('hudStop').addEventListener('click',()=>{const n=hudChoicePanel;closeHudChoice();if(n)stopCapture(n);});
+  $('hudChange').addEventListener('click',()=>{const n=hudChoicePanel;closeHudChoice();if(n==='wide')startWideCapture();else if(n)startCapture(n);});
+  $('hudStop').addEventListener('click',()=>{const n=hudChoicePanel;closeHudChoice();if(n==='wide')stopWide();else if(n)stopCapture(n);});
   $('hudRemove').addEventListener('click',()=>{const n=hudChoicePanel;closeHudChoice();if(n)removePanel(n);});
 }
-function togglePanel(name){if(active(name)){enabled.delete(name);if(streams[name])stopCapture(name);}else{enabled.add(name);}layout();notify(name[0].toUpperCase()+name.slice(1)+' screen '+(active(name)?'enabled. Select a source.':'disabled.'));}
+function togglePanel(name){if(desktopMode!=='normal'){notify('Individual screen shortcuts are available in Normal mode.');return;}if(active(name)){enabled.delete(name);if(streams[name])stopCapture(name);}else{enabled.add(name);}layout();notify(name[0].toUpperCase()+name.slice(1)+' screen '+(active(name)?'enabled. Select a source.':'disabled.'));}
 function command(action){if(action.startsWith('gyroResult:')){applyRecoveryResult(action.slice(11));return;}if(action==='gyro'){restartGyro();return;}if(action==='gyroAuto'){setAutoRecovery(!autoRecovery);return;}const app=Alpine.store('app');switch(action){
 case 'center':app.center();layout();break;case 'pitch':app.togglePitch();layout();break;case 'roll':app.toggleRoll();layout();break;
 case 'hide':closeHudChoice();hidden=!hidden;$('toolbar').hidden=hidden;for(const n of Object.keys(panels))syncFrame(n);break;
-case 'plus':case 'minus':case 'reset':size=action==='reset'?1:Math.max(.3,Math.min(2.5,size*(action==='plus'?1.1:1/1.1)));layout();break;
+case 'plus':case 'minus':case 'reset':size=action==='reset'?1:Math.max(.3,Math.min(4,size*(action==='plus'?1.1:1/1.1)));layout();break;
 case 'level':levelSides=!levelSides;layout();break;
 case 'one':togglePanel('left');break;case 'two':togglePanel('center');break;case 'three':togglePanel('right');break;}}
 function mirrorKeys(e){if(!$('hudShareChoice').hidden){if(e.code==='Escape'){e.preventDefault();closeHudChoice();}return;}if(e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;const action=({KeyG:'gyro',KeyC:'center',KeyP:'pitch',KeyR:'roll',KeyH:'hide',Equal:'plus',NumpadAdd:'plus',Minus:'minus',NumpadSubtract:'minus',Digit0:'reset',Numpad0:'reset',Digit1:'one',Digit2:'two',Digit3:'three'})[e.code];if(action){e.preventDefault();command(action);}}
@@ -183,7 +191,7 @@ function panelReady(name){if(panels[name]){syncFrame(name);layout();}}
 installAnchorControls();
 bindHud();
 window.addEventListener('load',()=>{layout();try{window.opener?.registerViewer?.(window);}catch{}});requestAnimationFrame(layout);
-window.addEventListener('pagehide',()=>{for(const s of Object.values(streams))if(s)s.getTracks().forEach(t=>t.stop());});
+window.addEventListener('pagehide',()=>{for(const s of [...Object.values(streams),wideStream])if(s)s.getTracks().forEach(t=>t.stop());});
 // Watch the same IMU event stream as the original renderer, without changing rendering.
 const RECOVERY_URL='http://127.0.0.1:8765';
 const STALE_MS=8000;
@@ -192,6 +200,9 @@ try{autoRecovery=localStorage.getItem('rokidAutoRecoveryV57')==='on';}catch{}
 let lastGyro=0, recoverySince=0, attempted=false, gyroBusy=false, helperReady=null;
 let calibrationUntil=0, calibrationExpectedEnd=0, calibrationMessage='', gyroNote='', lastWatch=Date.now(), watchdogGrace=0;
 const gyroSocket=window.__spidgetsSockets?.[1]||socket;
+// Reuse the upstream renderer socket; no extra socket is created.
+let serverRestartUntil=0,serverRestartSawDisconnect=false;
+function holdForServerRestart(){serverRestartUntil=Date.now()+45000;serverRestartSawDisconnect=!gyroSocket.connected;watchdogGrace=serverRestartUntil;gyroNote='Restarting the spatial server. Screen shares remain open.';}
 let socketError='';
 function getGyroState(){const now=Date.now();let status='Waiting for tracking data';
   if(gyroBusy)status='Requesting restart…';
@@ -206,7 +217,7 @@ function getGyroState(){const now=Date.now();let status='Waiting for tracking da
 }
 function setAutoRecovery(on){autoRecovery=!!on;try{localStorage.setItem('rokidAutoRecoveryV57',autoRecovery?'on':'off');}catch{} }
 gyroSocket.on('connect',()=>{socketError='';gyroNote='Tracking connection restored; waiting for sensor data.';});
-gyroSocket.on('disconnect',reason=>{lastGyro=0;socketError=String(reason||'unknown reason');gyroNote='Tracking socket disconnected: '+socketError+'. Existing screen shares are kept open.';});
+gyroSocket.on('disconnect',reason=>{if(serverRestartUntil)serverRestartSawDisconnect=true;lastGyro=0;socketError=String(reason||'unknown reason');gyroNote='Tracking socket disconnected: '+socketError+'. Existing screen shares are kept open.';});
 gyroSocket.on('connect_error',error=>{socketError=String(error?.message||error||'unknown error');if(!gyroBusy&&!recoverySince)gyroNote='Socket connection error: '+socketError+'. Check whether the Spidgets server console is running. If it has stopped, run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat with both browser windows left open.';});
 function startCalibration(){
   if(!getGyroState().canCalibrate)throw new Error('Calibration requires a healthy tracking connection and no active recovery.');
@@ -227,7 +238,7 @@ gyroSocket.on('cam',v=>{
   // The server also emits an all-zero fallback for unparseable driver output.
   if(!Array.isArray(v)||!v.slice(0,3).every(Number.isFinite)||v.length<3||(!v[3]&&v[0]===0&&v[1]===0&&v[2]===0))return;
   const recovering=!!recoverySince;
-  lastGyro=Date.now();attempted=false;recoverySince=0;
+  lastGyro=Date.now();attempted=false;recoverySince=0;if(serverRestartUntil&&serverRestartSawDisconnect&&gyroSocket.connected){serverRestartUntil=0;watchdogGrace=Date.now()+STALE_MS;}
   if(recovering)gyroNote='Tracking restored. Look straight ahead and recenter (Ctrl + Alt + C).';
   else if(gyroNote.startsWith('Tracking connection restored'))gyroNote='';
 });
@@ -237,7 +248,7 @@ function applyRecoveryResult(result){attempted=true;
   if(result==='restarting'||result==='cooldown'){recoverySince=Date.now();if(!gyroSocket.connected){try{gyroSocket.connect?.();}catch{}}gyroNote='Waiting for Spidgets to restart the sensor. Your screen shares stay open.';}
   else {recoverySince=0;gyroNote=result==='server-not-found'?'Spidgets server not found. Run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat again with both browser windows left open.':result==='driver-not-found'?'Sensor process not found or inaccessible. Wait briefly, then retry.':'Gyroscope restart failed.';}
 }
-async function restartGyro(){if(Date.now()<calibrationUntil){notify('Calibration in progress. Wait for it to finish before restarting tracking.');return;}if(gyroBusy)return;gyroBusy=true;attempted=true;gyroNote='';if(!gyroSocket.connected){try{gyroSocket.connect?.();}catch{}gyroBusy=false;gyroNote='Reconnecting to the tracking socket first. If the server console has stopped, run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat. No sensor process was terminated.';updateGyroHud();notify(gyroNote);return;}try{const result=await helperRequest('/restart','POST');helperReady=true;applyRecoveryResult(result);
+async function restartGyro(){if(Date.now()<serverRestartUntil){notify('Spatial server restart in progress. Wait for tracking to return.');return;}if(Date.now()<calibrationUntil){notify('Calibration in progress. Wait for it to finish before restarting tracking.');return;}if(gyroBusy)return;gyroBusy=true;attempted=true;gyroNote='';if(!gyroSocket.connected){try{gyroSocket.connect?.();}catch{}gyroBusy=false;gyroNote='Reconnecting to the tracking socket first. If the server console has stopped, run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat. No sensor process was terminated.';updateGyroHud();notify(gyroNote);return;}try{const result=await helperRequest('/restart','POST');helperReady=true;applyRecoveryResult(result);
 }catch{helperReady=false;gyroNote='Recovery helper unavailable. Try Ctrl + Alt + G, or check the hotkey command window.';}finally{gyroBusy=false;updateGyroHud();if(gyroNote)notify(gyroNote);}}
 function updateGyroHud(){const g=getGyroState(),status=$('hudGyroStatus');status.textContent=g.status;status.dataset.live=String(g.status==='Gyroscope connected');status.title=g.note||g.status;$('hudGyro').disabled=gyroBusy||g.calibrating;}
 checkHelper();setInterval(checkHelper,5000);
