@@ -1,6 +1,6 @@
 # AR Glasses 3DoF Multi-Screen Spatial Viewer
 
-**Version 5.10 · Windows · Experimental open-source project**
+**Version 5.16 · Windows · Experimental open-source project**
 
 **Tested on Windows 11 with Rokid Max. Likely to work with Rokid Max 2 and Rokid Air.**
 
