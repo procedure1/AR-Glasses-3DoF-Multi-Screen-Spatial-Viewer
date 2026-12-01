@@ -109,6 +109,8 @@ The driver allows you to manually add resolutions and refresh rates through this
 2. Open the file in Notepad as administrator.
 3. Find the <resolutions> section.
 4. Add the following immediately before the closing </resolutions> tag:
+
+```xml
 <resolution>
     <width>3840</width>
     <height>1080</height>
@@ -119,6 +121,7 @@ The driver allows you to manually add resolutions and refresh rates through this
     <height>1080</height>
     <refresh_rate>60</refresh_rate>
 </resolution>
+```
 
 ## Multiple screens and mouse interaction
 
