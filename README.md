@@ -1,6 +1,6 @@
 # AR Glasses 3DoF Multi-Screen Spatial Viewer
 
-**Version 5.16 · Windows · Experimental open-source project**
+**Version 5.21 · Windows · Experimental open-source project**
 
 **Tested on Windows 11 with the original Rokid Max. Rokid Max 2 and Rokid Air may work but have not been verified with this fork.**
 
@@ -12,7 +12,7 @@
 
 A head-tracked desktop viewer for AR glasses, based on [Spidgets 3DoF](https://github.com/3rl-io/spidgets-3dof). Mirror a Windows desktop, application window or browser tab onto up to three virtual screens arranged around you. Turn your head to view adjacent screens while the virtual panels remain anchored by three-degree-of-freedom (3DoF) rotational tracking.
 
-Designed for desktop productivity, web browsing and movies. 
+Designed for desktop productivity, web browsing and movies, including stereoscopic side-by-side (SBS) 3D movies. 
 
 LIMITATION: 
 Your mouse and keyboard will only be able to alter content on a screen if its active focused content on a real or virtual (using virtual display driver) mirrored screen. So if you mirror a tab from a browser etc, and that tab is not the focused browser tab on your real or virtual display, then you can only view the content, not alter it or scroll it, ect. If you need to work on content on multiple screens, each mirrored screen must be from a real or virtual display.
@@ -21,6 +21,7 @@ Your mouse and keyboard will only be able to alter content on a screen if its ac
 
 - Normal mode: independently selectable left, center and right spatial screens, including a single center screen.
 - Dual and Triple modes: split one ultrawide Windows monitor or virtual screen into two or three adjacent spatial panels, with continuous mouse movement across the original desktop.
+- 3D SBS Mode: watch Full SBS and Half SBS videos on a single head-tracked stereoscopic screen, with a HUD and mouse pointer duplicated for both eyes.
 - Share an entire physical or virtual monitor, individual application window or browser tab per panel.
 - Separate desktop controller; settings appear after opening the viewer. Compact, hideable viewer HUD.
 - Adjustable screen size, 30–400% zoom, recentering, independent pitch/roll tracking.
@@ -66,7 +67,7 @@ Then open <http://localhost:8000/control.html>. The helper uses a process-specif
 1. On the control page, click **Open spatial viewer**. Allow the popup if your browser blocks it. The remaining control-page settings appear once the viewer opens.
 2. With the viewer selected, press **Win + Shift + Left Arrow** or **Win + Shift + Right Arrow** until the viewer moves to the AR glasses.
 3. Press **F11** with the viewer selected to enter browser fullscreen. Press F11 again to exit. Do not use webpage fullscreen for this workflow.
-4. Return to the desktop controller on your normal monitor and choose **Spatial Mode**. In Normal, enable the desired panels and click **Share** for each. In Dual or Triple, click **Share ultrawide desktop** once (see below).
+4. Return to the desktop controller on your normal monitor and choose **Spatial Mode**. In Normal, enable the desired panels and click **Share** for each. In Dual or Triple, click **Share ultrawide desktop** once (see below). In 3D SBS Mode, select SBS Full or SBS Half and click **Share SBS source**.
 5. For a mouse-controllable desktop, choose **Entire Screen** and select the original monitor you want to mirror. Do not share the glasses' own viewer display, which can create a recursive image.
 6. Look straight ahead and press **Ctrl + Alt + C** to recenter. Adjust zoom and tracking as desired. Use **Ctrl + Alt + H** to hide or restore the HUD.
 7. Keep the control window open (minimized is fine). Do not refresh or close either browser window while sharing if you want to retain the active captures.
@@ -81,6 +82,8 @@ In Normal mode, you can also click a screen name in the viewer HUD to share it, 
 | Dual Left (default Dual) | Left + center | 3840 × 1080 | One |
 | Dual Right (HUD only) | Center + right | 3840 × 1080 | One |
 | Triple | Left + center + right | 5760 × 1080 | One |
+| SBS Full | Single stereoscopic center screen | Full SBS (e.g. 3840 × 1080) | One |
+| SBS Half | Single stereoscopic center screen | Half SBS (e.g. 1920 × 1080) | One |
 
 ### Normal mode
 
@@ -122,6 +125,23 @@ The driver allows you to manually add resolutions and refresh rates through this
     <refresh_rate>60</refresh_rate>
 </resolution>
 ```
+
+### 3D SBS Mode
+
+For watching stereoscopic side-by-side movies with 3DoF tracking. A separate physical or virtual source display is recommended.
+
+1. Put the Rokid Max into full 3D mode (3840 × 1080) and keep Windows in Extend mode.
+2. Play the movie on a separate monitor. Open the spatial viewer, move it to the glasses and press F11 as described above.
+3. Select **3D SBS Mode** on the desktop control page, then choose the source format:
+   - **SBS Full:** two full-width eye images side by side.
+   - **SBS Half:** two horizontally squeezed eye images side by side.
+4. Click **Share SBS source** and select the movie player window, browser tab or separate source monitor. Do not share the glasses' own viewer display. Use fullscreen video without player controls when possible.
+5. Look straight ahead and recenter. Adjust zoom to fit the video; the required zoom depends on the source. Roll starts Off when entering SBS mode; turn it On if needed. The previous Roll setting is restored when leaving SBS mode.
+6. Hide the HUD before watching. Use the original player to control playback and audio.
+
+The viewer HUD offers **SBS Full** and **SBS Half** as separate options. Switching between them retains the current capture. The HUD and its mouse pointer appear in both eyes. Switching between SBS and the desktop modes stops sharing; select the source again.
+
+If the picture looks stretched or squeezed, try the other SBS format and check the source player's aspect ratio. For the best results, share a video playing on a separate monitor rather than the glasses themselves. Protected video may appear black. Stop watching if you experience eye strain. SBS mode is intended primarily for movies; interactive stereoscopic gaming has not been reliably verified.
 
 ## Multiple screens and mouse interaction
 

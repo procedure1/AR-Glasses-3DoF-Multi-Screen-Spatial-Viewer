@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>AR Glasses 3DoF Multi-Screen Spatial Viewer v5.16</title></head><body>
+<html><head><meta charset="utf-8"><title>AR Glasses 3DoF Multi-Screen Spatial Viewer v5.21</title></head><body>
 <script src="vendor/socket.io.min.js"></script><script src="vendor/alpinejs.min.js"></script><!-- Observe the upstream sockets without changing how they are created. app.js makes one command socket and one renderer socket. -->
 <script>window.__spidgetsSockets=[];window.__originalSpidgetsIo=window.io;if(typeof window.io==='function'){window.io=new Proxy(window.io,{apply(target,that,args){const result=Reflect.apply(target,that,args);window.__spidgetsSockets.push(result);return result;}});}</script>
 <script src="app.js"></script><script>if(window.__originalSpidgetsIo){window.io=window.__originalSpidgetsIo;delete window.__originalSpidgetsIo;}</script>
@@ -13,7 +13,7 @@
 </s-room>
 <div class="overlay" id="toolbar">
   <div class="tools"><button type="button" id="rollButton" data-command="roll">Roll On</button><button type="button" id="pitchButton" data-command="pitch">Pitch On</button><button type="button" data-command="minus">−</button><button type="button" data-command="center">Center</button><button type="button" data-command="plus" title="Zoom in (maximum 400%)">+</button><button type="button" id="zoomLabel" data-command="reset" title="Reset zoom">100%</button><button type="button" data-command="hide">Hide (H)</button></div>
-  <div class="tools"><button type="button" id="mode1" data-panel="left">Left Screen</button><button type="button" id="mode2" data-panel="center">Center Screen</button><button type="button" id="mode3" data-panel="right">Right Screen</button><button type="button" id="hudStopAll">Stop all</button><span id="hudWideControls" hidden><button type="button" id="hudWideShare">Share ultrawide</button></span><select id="hudDisplayMode" aria-label="Desktop mode" title="Changing mode stops sharing, except between Dual Left and Dual Right"><option value="normal">Normal</option><option value="dual">Dual Left</option><option value="dual-right">Dual Right</option><option value="triple">Triple 48:9</option></select><span id="fullscreenHint">F11: Fullscreen</span><button type="button" id="levelButton" data-command="level">Level sides: On</button><button type="button" id="hudGyro" data-command="gyro" title="Ctrl + Alt + G">Restart gyro</button><span id="hudGyroStatus" role="status">Waiting for tracking</span></div><div id="notice" role="status"></div>
+  <div class="tools"><button type="button" id="mode1" data-panel="left">Left Screen</button><button type="button" id="mode2" data-panel="center">Center Screen</button><button type="button" id="mode3" data-panel="right">Right Screen</button><button type="button" id="hudStopAll">Stop all</button><span id="hudWideControls" hidden><button type="button" id="hudWideShare">Share ultrawide</button></span><select id="hudDisplayMode" aria-label="Desktop mode" title="Switching between Dual positions or SBS formats keeps sharing active"><option value="normal">Normal</option><option value="dual">Dual Left</option><option value="dual-right">Dual Right</option><option value="triple">Triple 48:9</option><option value="sbs-full">SBS Full</option><option value="sbs-half">SBS Half</option></select><span id="fullscreenHint">F11: Fullscreen</span><button type="button" id="levelButton" data-command="level">Level sides: On</button><button type="button" id="hudGyro" data-command="gyro" title="Ctrl + Alt + G">Restart Gyro</button><button type="button" id="hudServerRestart" data-command="server" title="Restart the local spatial server">Restart Server</button><span id="hudGyroStatus" role="status" hidden>Waiting for tracking</span></div><div id="notice" role="status"></div>
 </div>
 <div id="viewerIdentity"><strong>AR Glasses 3DoF Multi-Screen Spatial Viewer</strong><span id="emptyGuide">↓ Look toward the labeled AR screen ↓</span></div>
 <div id="restorePrompt" hidden><span>Press F11 in this viewer to restore fullscreen.</span> <button id="dismissRestore" type="button" aria-label="Dismiss fullscreen reminder">×</button></div>
@@ -22,19 +22,48 @@
 <style>
 html,body{margin:0;background:#000}html,body,*{cursor:default!important}button{cursor:pointer!important}
 /* The spatial renderer contains full-window transformed iframe layers. Keep the HUD in an independent, topmost stacking layer. */
-#toolbar{position:fixed!important;z-index:2147483647!important;isolation:isolate;left:0;right:0;top:auto!important;bottom:10px;width:100%;text-align:center;pointer-events:none!important;opacity:1!important;transform:none!important}
- #hudDisplayMode{pointer-events:auto!important;background:#101b28;color:white;border:1px solid #537083;border-radius:6px;font:clamp(12px,1vw,19px) system-ui;padding:4px;cursor:pointer!important}#hudWideControls{pointer-events:auto!important}#toolbar button{pointer-events:auto!important;touch-action:manipulation;position:relative;background:rgba(0,16,32,.82);color:white;border:1px solid #537083;border-radius:6px}
-#toolbar button:hover,#toolbar button:focus-visible{background:#285577;outline:2px solid #a9d9f4}
-#toolbar[hidden],#toolbar [hidden],#hudShareChoice [hidden]{display:none!important}.tools{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:5px}.overlay button{font-size:clamp(12px,1.0vw,19px);height:auto;min-height:32px;padding:4px 8px}.overlay button.selected{outline:2px solid #75cbdc;background:#285577!important}#notice:empty{display:none}#notice{color:#fff;font:16px Arial;text-shadow:0 1px 3px #000}
-#hudShareChoice{color:#fff;background:#191e26;border:1px solid #7192aa;border-radius:12px;padding:22px;width:min(560px,85vw);text-align:center;pointer-events:auto!important;z-index:2147483647}#hudShareChoice{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);box-sizing:border-box;box-shadow:0 12px 40px #000b}#hudShareChoice[hidden]{display:none!important}#hudShareChoice button{pointer-events:auto!important;font:16px system-ui;padding:12px;border:1px solid #567189;border-radius:6px;background:#24364a;color:white}#hudChange{background:#285577!important}#hudStop,#hudRemove{color:#ffb8b8!important}
+:is(#toolbar,#sbsCopy-toolbar){position:fixed!important;z-index:2147483647!important;isolation:isolate;left:0;right:0;top:auto!important;bottom:10px;width:100%;text-align:center;pointer-events:none!important;opacity:1!important;transform:none!important}
+ :is(#hudDisplayMode,#sbsCopy-hudDisplayMode){pointer-events:auto!important;background:#101b28;color:white;border:1px solid #537083;border-radius:6px;font:clamp(12px,1vw,19px) system-ui;padding:4px;cursor:pointer!important}:is(#hudWideControls,#sbsCopy-hudWideControls){pointer-events:auto!important}:is(#toolbar,#sbsCopy-toolbar) button{pointer-events:auto!important;touch-action:manipulation;position:relative;background:rgba(0,16,32,.82);color:white;border:1px solid #537083;border-radius:6px}
+:is(#toolbar,#sbsCopy-toolbar) button:hover,:is(#toolbar,#sbsCopy-toolbar) button:focus-visible{background:#285577;outline:2px solid #a9d9f4}
+:is(#toolbar,#sbsCopy-toolbar)[hidden],:is(#toolbar,#sbsCopy-toolbar) [hidden],:is(#hudShareChoice,#sbsCopy-hudShareChoice) [hidden]{display:none!important}.tools{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:5px}.overlay button{font-size:clamp(12px,1.0vw,19px);height:auto;min-height:32px;padding:4px 8px}.overlay button.selected{outline:2px solid #75cbdc;background:#285577!important}:is(#notice,#sbsCopy-notice):empty{display:none}:is(#notice,#sbsCopy-notice){color:#fff;font:16px Arial;text-shadow:0 1px 3px #000}
+:is(#hudShareChoice,#sbsCopy-hudShareChoice){color:#fff;background:#191e26;border:1px solid #7192aa;border-radius:12px;padding:22px;width:min(560px,85vw);text-align:center;pointer-events:auto!important;z-index:2147483647}:is(#hudShareChoice,#sbsCopy-hudShareChoice){position:fixed;left:50%;bottom:100px;transform:translateX(-50%);box-sizing:border-box;box-shadow:0 12px 40px #000b}:is(#hudShareChoice,#sbsCopy-hudShareChoice)[hidden]{display:none!important}:is(#hudShareChoice,#sbsCopy-hudShareChoice) button{pointer-events:auto!important;font:16px system-ui;padding:12px;border:1px solid #567189;border-radius:6px;background:#24364a;color:white}:is(#hudChange,#sbsCopy-hudChange){background:#285577!important}:is(#hudStop,#sbsCopy-hudStop),:is(#hudRemove,#sbsCopy-hudRemove){color:#ffb8b8!important}
 
-#fullscreenHint{align-self:center;color:#d3e6f5;font:clamp(12px,.95vw,17px) system-ui;text-shadow:0 1px 3px #000;padding:5px 9px;border-radius:5px;background:#101b28da}
-#hudGyroStatus{align-self:center;color:#d3e6f5;font:clamp(12px,.95vw,17px) system-ui;text-shadow:0 1px 3px #000;background:#101b28da;padding:5px 9px;border-radius:5px}#hudGyroStatus[data-live=true]{color:#a0ebbc}
-#viewerIdentity{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483646;pointer-events:none;text-align:center;color:#cfe6f7;font:clamp(16px,1.65vw,27px) system-ui;background:#102135d9;border:1px solid #456988;border-radius:10px;padding:10px 22px;max-width:90vw}#viewerIdentity span{display:block;margin-top:5px;font-size:.75em}#viewerIdentity[hidden],#restorePrompt[hidden]{display:none!important}
-#restorePrompt{position:fixed;top:12px;right:12px;z-index:2147483647;background:#172536;color:#fff;padding:10px;border:1px solid #7999b4;border-radius:8px;font:16px system-ui;pointer-events:auto}#restorePrompt button{background:#285577;color:white;border:1px solid #7999b4;border-radius:5px;padding:8px;cursor:pointer!important}
+:is(#fullscreenHint,#sbsCopy-fullscreenHint){align-self:center;color:#d3e6f5;font:clamp(12px,.95vw,17px) system-ui;text-shadow:0 1px 3px #000;padding:5px 9px;border-radius:5px;background:#101b28da}
+:is(#hudGyroStatus,#sbsCopy-hudGyroStatus){align-self:center;color:#d3e6f5;font:clamp(12px,.95vw,17px) system-ui;text-shadow:0 1px 3px #000;background:#101b28da;padding:5px 9px;border-radius:5px}:is(#hudGyroStatus,#sbsCopy-hudGyroStatus){color:#ffb8b8}
+#viewerIdentity{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483646;pointer-events:none;text-align:center;color:#cfe6f7;font:clamp(16px,1.65vw,27px) system-ui;background:#102135d9;border:1px solid #456988;border-radius:10px;padding:10px 22px;max-width:90vw}#viewerIdentity span{display:block;margin-top:5px;font-size:.75em}#viewerIdentity[hidden],:is(#restorePrompt,#sbsCopy-restorePrompt)[hidden]{display:none!important}
+:is(#restorePrompt,#sbsCopy-restorePrompt){position:fixed;top:12px;right:12px;z-index:2147483647;background:#172536;color:#fff;padding:10px;border:1px solid #7999b4;border-radius:8px;font:16px system-ui;pointer-events:auto}:is(#restorePrompt,#sbsCopy-restorePrompt) button{background:#285577;color:white;border:1px solid #7999b4;border-radius:5px;padding:8px;cursor:pointer!important}
+#sbsLayer{position:fixed;inset:0;display:flex;background:#000;z-index:2147483645;pointer-events:none;overflow:hidden;isolation:isolate}
+#sbsLayer[hidden]{display:none!important}.sbsEye{position:relative;width:50%;height:100%;flex:0 0 50%;overflow:hidden;contain:paint;clip-path:inset(0);isolation:isolate;background:#000}.sbsPlane{position:absolute;left:0;top:0;transform-origin:0 0;backface-visibility:hidden;will-change:transform;background:#000;display:grid;place-items:center}.sbsPlane canvas{display:block;width:100%;height:100%;object-fit:fill;background:#000}.sbsInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}body.sbs-hud-hidden :is(#restorePrompt,#sbsCopy-restorePrompt){display:none!important}
+
+/* SBS output is two complete eye-local HUDs, not one HUD spanning the seam. */
+.sbsHudCopy{display:none!important}
+body.sbs-stereo-output .sbsHudCopy:not([hidden]){display:block!important}
+body.sbs-stereo-output :is(#toolbar,#sbsCopy-toolbar){width:50%!important;left:0!important;right:auto!important;box-sizing:border-box;padding:0 8px}
+body.sbs-stereo-output #sbsCopy-toolbar{left:50%!important}
+body.sbs-stereo-output :is(#hudShareChoice,#sbsCopy-hudShareChoice){left:25%;width:min(560px,43vw)}
+body.sbs-stereo-output #sbsCopy-hudShareChoice{left:75%}
+body.sbs-stereo-output #restorePrompt{right:calc(50% + 12px)}
+body.sbs-stereo-output #sbsCopy-restorePrompt{right:12px}
+body.sbs-hud-hidden :is(#restorePrompt,#sbsCopy-restorePrompt){display:none!important}
+.sbsCursor{position:fixed;width:24px;height:28px;z-index:2147483647;pointer-events:none!important;line-height:0;display:none}
+body.sbs-stereo-output.sbs-cursor-active:not(.sbs-hud-hidden) .sbsCursor:not([hidden]){display:block!important}
+body.sbs-stereo-output.sbs-cursor-active:not(.sbs-hud-hidden),body.sbs-stereo-output.sbs-cursor-active:not(.sbs-hud-hidden) *{cursor:none!important}
 </style>
+<script src="sbs.js?v=5.21"></script>
 <script>
-let size=1, hidden=false, pending=false, levelSides=true;
+const sbsRenderer=RokidSBS.create();
+const sbsHud=RokidSBS.createHud();
+function hudModeValue(){return desktopMode==='sbs'?'sbs-'+sbsRenderer.format:desktopMode;}
+function setSbsFormat(format){if(!['full','half'].includes(format))return false;sbsRenderer.setFormat(format);$('hudDisplayMode').value=hudModeValue();sbsHud.update(desktopMode==='sbs');return true;}
+function selectHudMode(value){
+  if(value==='sbs-full'||value==='sbs-half'){
+    if(!pending&&!externalCapture){
+      if(desktopMode==='sbs'||setDesktopMode('sbs'))setSbsFormat(value.slice(4));
+    }
+  }else setDesktopMode(value);
+  $('hudDisplayMode').value=hudModeValue();sbsHud.update(desktopMode==='sbs');
+}
+let size=1, hidden=false, pending=false, levelSides=true, previousRoll=null;
 const enabled=new Set(['center']);
 let anchorPitch=0, anchorRoll=0, controlsWindow=null;
 const $=id=>document.getElementById(id);
@@ -42,20 +71,23 @@ const panels={left:{arc:'leftArc',group:'leftSize',screen:'leftScreen'},center:{
 const streams={left:null,center:null,right:null};
 let desktopMode='normal',wideStream=null,normalPanels=['center'],wideEpoch=0,wideDimensions=null;
 function isDualMode(mode){return mode==='dual'||mode==='dual-right';}
-function wideCount(){return isDualMode(desktopMode)?2:3;}
-function wideNames(){return desktopMode==='dual'?['left','center']:desktopMode==='dual-right'?['center','right']:['left','center','right'];}
+function wideCount(){return isDualMode(desktopMode)||desktopMode==='sbs'?2:3;}
+function wideNames(){return desktopMode==='sbs'?['center']:desktopMode==='dual'?['left','center']:desktopMode==='dual-right'?['center','right']:['left','center','right'];}
 function wideState(){const track=wideStream?.getVideoTracks()[0], settings=track?.getSettings()||{};const w=wideDimensions?.width||settings.width||0,h=wideDimensions?.height||settings.height||0;return {label:track?.label||'',width:w,height:h,expectedWidth:wideCount()*1920,count:wideCount(),displaySurface:settings.displaySurface||''};}
 function reportWideDimensions(name,stream,width,height){if(stream===wideStream&&active(name)&&width>0&&height>0)wideDimensions={width,height};}
 function stopWide(){wideEpoch++;const old=wideStream;wideStream=null;wideDimensions=null;if(old)old.getTracks().forEach(t=>t.stop());for(const n of Object.keys(panels))syncFrame(n);layout();}
-function setDesktopMode(mode){if(!['normal','dual','dual-right','triple'].includes(mode)||mode===desktopMode||pending||externalCapture)return false;closeHudChoice();if(isDualMode(desktopMode)&&isDualMode(mode)){desktopMode=mode;enabled.clear();for(const n of wideNames())enabled.add(n);for(const n of Object.keys(panels))syncFrame(n);layout();notify(mode==='dual'?'Dual Left: left and center panels.':'Dual Right: center and right panels.');return true;}if(desktopMode==='normal'){normalPanels=[...enabled];for(const n of Object.keys(panels))stopCapture(n);}else stopWide();desktopMode=mode;enabled.clear();for(const n of mode==='normal'?normalPanels:wideNames())enabled.add(n);for(const n of Object.keys(panels))syncFrame(n);layout();notify(mode==='normal'?'Normal mode. Select independent sources.':'Ultrawide mode. Share one entire '+(wideCount()*1920)+' × 1080 display.');return true;}
-function acceptWideCapture(next,mode){if(mode!==desktopMode||desktopMode==='normal'||!next?.getVideoTracks?.().length){next?.getTracks?.().forEach(t=>t.stop());return false;}const track=next.getVideoTracks()[0];if(track.getSettings().displaySurface&&track.getSettings().displaySurface!=='monitor'){next.getTracks().forEach(t=>t.stop());notify('Choose Entire Screen, not a window or tab.');return false;}const old=wideStream;wideStream=next;wideDimensions=null;if(old)old.getTracks().forEach(t=>t.stop());track.addEventListener('ended',()=>{if(wideStream===next){stopWide();notify('Ultrawide sharing ended.');}},{once:true});for(const n of Object.keys(panels))syncFrame(n);layout();notify('Ultrawide desktop shared. Use the original Windows desktop to move the mouse.');return true;}
-function wideOptions(mode){return {video:{width:{ideal:isDualMode(mode)?3840:5760},height:{ideal:1080},frameRate:{ideal:60,max:60},cursor:'always',displaySurface:'monitor'},audio:false};}
-async function startWideCapture(){if(pending||externalCapture||desktopMode==='normal')return;const mode=desktopMode;pending=true;beginExternalCapture();try{const next=await navigator.mediaDevices.getDisplayMedia(wideOptions(mode));acceptWideCapture(next,mode);}catch(e){notify('Ultrawide selection canceled or failed: '+e.message);}finally{pending=false;endExternalCapture();layout();}}
+function setDesktopMode(mode){if(!['normal','dual','dual-right','triple','sbs'].includes(mode)||mode===desktopMode||pending||externalCapture)return false;closeHudChoice();if(isDualMode(desktopMode)&&isDualMode(mode)){desktopMode=mode;enabled.clear();for(const n of wideNames())enabled.add(n);for(const n of Object.keys(panels))syncFrame(n);layout();notify(mode==='dual'?'Dual Left: left and center panels.':'Dual Right: center and right panels.');return true;}if(desktopMode==='normal'){normalPanels=[...enabled];for(const n of Object.keys(panels))stopCapture(n);}else stopWide();const app=Alpine.store('app');
+if(desktopMode==='sbs'&&previousRoll!==null){if(!!app.roll!==previousRoll)app.toggleRoll();previousRoll=null;}
+if(mode==='sbs'){previousRoll=!!app.roll;if(app.roll)app.toggleRoll();}
+desktopMode=mode;enabled.clear();for(const n of mode==='normal'?normalPanels:wideNames())enabled.add(n);for(const n of Object.keys(panels))syncFrame(n);layout();notify(mode==='normal'?'Normal mode. Select independent sources.':mode==='sbs'?'3D SBS Mode. Share a video or player window. Recenter after moving to the full 3D glasses.':'Ultrawide mode. Share one entire '+(wideCount()*1920)+' × 1080 display.');return true;}
+function acceptWideCapture(next,mode){if(mode!==desktopMode||desktopMode==='normal'||!next?.getVideoTracks?.().length){next?.getTracks?.().forEach(t=>t.stop());return false;}const track=next.getVideoTracks()[0];if(desktopMode!=='sbs'&&track.getSettings().displaySurface&&track.getSettings().displaySurface!=='monitor'){next.getTracks().forEach(t=>t.stop());notify('Choose Entire Screen, not a window or tab.');return false;}const old=wideStream;wideStream=next;wideDimensions=null;if(old)old.getTracks().forEach(t=>t.stop());track.addEventListener('ended',()=>{if(wideStream===next){stopWide();notify(desktopMode==='sbs'?'SBS sharing ended.':'Ultrawide sharing ended.');}},{once:true});for(const n of Object.keys(panels))syncFrame(n);layout();notify(desktopMode==='sbs'?'SBS source shared. Recenter and hide the HUD before watching.':'Ultrawide desktop shared. Use the original Windows desktop to move the mouse.');return true;}
+function wideOptions(mode){return {video:{width:{ideal:isDualMode(mode)||mode==='sbs'?3840:5760},height:{ideal:1080},frameRate:{ideal:60,max:60},cursor:'always',...(mode==='sbs'?{}:{displaySurface:'monitor'})},audio:false};}
+async function startWideCapture(){if(pending||externalCapture||desktopMode==='normal')return;const mode=desktopMode;pending=true;beginExternalCapture();try{const next=await navigator.mediaDevices.getDisplayMedia(wideOptions(mode));acceptWideCapture(next,mode);}catch(e){notify((mode==='sbs'?'SBS':'Ultrawide')+' selection canceled or failed: '+e.message);}finally{pending=false;endExternalCapture();layout();}}
 
 function active(name){return enabled.has(name);}
 function frame(name){return $(panels[name].screen).iframe?.contentWindow;}
 function notify(text){$('notice').textContent=text;}
-function getMirrorState(){const app=Alpine.store('app');return {desktopMode,wide:wideState(),capturePending:pending||externalCapture,mode:enabled.size,activePanels:[...enabled],zoom:Math.round(size*100),hidden,pitch:app.pitch,roll:app.roll,levelSides,gyro:getGyroState(),streams:Object.fromEntries(Object.entries(streams).map(([n,s])=>[n,s?{label:s.getVideoTracks()[0]?.label||'Sharing'}:null]))};}
+function getMirrorState(){const app=Alpine.store('app');return {desktopMode,wide:wideState(),sbsStatus:sbsRenderer.status,sbsFormat:sbsRenderer.format,capturePending:pending||externalCapture,mode:enabled.size,activePanels:[...enabled],zoom:Math.round(size*100),hidden,pitch:app.pitch,roll:app.roll,levelSides,gyro:getGyroState(),streams:Object.fromEntries(Object.entries(streams).map(([n,s])=>[n,s?{label:s.getVideoTracks()[0]?.label||'Sharing'}:null]))};}
 let externalCapture=false, captureFullscreen=false, captureEnded=0;
 function beginExternalCapture(){externalCapture=true;captureFullscreen=!!document.fullscreenElement;captureEnded=0;}
 function endExternalCapture(){externalCapture=false;captureEnded=Date.now();if(captureFullscreen&&!document.fullscreenElement)$('restorePrompt').hidden=false;}
@@ -81,7 +113,7 @@ function installAnchorControls(){
     app[method]=function(...args){const result=original.apply(this,args);if(!key||!this[key])anchorFromOriginal();return result;};
   }
 }
-function syncFrame(name){const f=frame(name);try{f?.setOverlayHidden?.(hidden);if(desktopMode==='normal')f?.setPanelStream?.(streams[name],null);else f?.setPanelStream?.(active(name)?wideStream:null,active(name)?{index:wideNames().indexOf(name),count:wideCount()}:null);}catch{}}
+function syncFrame(name){const f=frame(name);try{f?.setOverlayHidden?.(hidden);if(desktopMode==='normal')f?.setPanelStream?.(streams[name],null);else if(desktopMode==='sbs')f?.setPanelStream?.(null,null);else f?.setPanelStream?.(active(name)?wideStream:null,active(name)?{index:wideNames().indexOf(name),count:wideCount()}:null);}catch{}}
 function redraw(){const room=$('room');if(typeof room.rerender==='function')room.rerender();}
 function layout(){
   // Match the v3 center panel's zoom. Space side panels by their angular width.
@@ -111,16 +143,20 @@ function layout(){
   for(const key of ['roll','pitch']){const b=$(key+'Button');b.textContent=key[0].toUpperCase()+key.slice(1)+(app[key]?' On':' Off');b.setAttribute('aria-pressed',String(app[key]));}
   $('zoomLabel').textContent=Math.round(size*100)+'%';
   for(const [idx,name] of ['left','center','right'].entries()){const b=$('mode'+(idx+1));b.classList.toggle('selected',active(name));b.setAttribute('aria-pressed',String(active(name)));b.title=streams[name]?'Change, stop or remove '+name+' screen':active(name)?'Share or remove '+name+' screen':'Add and share '+name+' screen';}
-  $('viewerIdentity').hidden=!!wideStream||Object.values(streams).some(Boolean);
-  $('hudDisplayMode').value=desktopMode;
+  $('viewerIdentity').hidden=desktopMode==='sbs'||!!wideStream||Object.values(streams).some(Boolean);
+  $('hudDisplayMode').value=hudModeValue();
   $('hudWideControls').hidden=desktopMode==='normal';
-  $('hudWideShare').textContent=wideStream?'Change ultrawide source':'Share ultrawide';
+  $('hudWideShare').textContent=desktopMode==='sbs'?(wideStream?'Change SBS source':'Share SBS source'):(wideStream?'Change ultrawide source':'Share ultrawide');
+  $('levelButton').hidden=desktopMode==='sbs';
+  document.body.classList.toggle('sbs-hud-hidden',desktopMode==='sbs'&&hidden);
+  sbsHud.update(desktopMode==='sbs');
+  sbsRenderer.update(desktopMode==='sbs',desktopMode==='sbs'?wideStream:null,size,(stream,w,h)=>reportWideDimensions('center',stream,w,h));
   for(const id of ['mode1','mode2','mode3'])$(id).hidden=desktopMode!=='normal';
   $('emptyGuide').textContent=enabled.size?'↓ Look toward the labeled AR screen ↓':'No screens enabled. Use the desktop controls or Ctrl + Alt + 1 / 2 / 3.';
   redraw();
 }
 function stopCapture(name){const old=streams[name];streams[name]=null;if(old)old.getTracks().forEach(t=>t.stop());syncFrame(name);layout();}
-function stopAll(){if(desktopMode!=='normal'){stopWide();notify('Ultrawide sharing stopped.');return;}for(const name of Object.keys(panels))stopCapture(name);notify('All sharing stopped.');}
+function stopAll(){if(desktopMode!=='normal'){stopWide();notify(desktopMode==='sbs'?'SBS sharing stopped.':'Ultrawide sharing stopped.');return;}for(const name of Object.keys(panels))stopCapture(name);notify('All sharing stopped.');}
 // A same-origin control window can obtain permission in its own click handler
 // and hand the live MediaStream to this viewer (no video serialization needed).
 function acceptCapture(name,next){
@@ -167,8 +203,8 @@ function bindHud(){
   for(const b of hud.querySelectorAll('button[data-command]'))b.addEventListener('click',e=>{e.stopPropagation();command(b.dataset.command);});
   for(const b of hud.querySelectorAll('button[data-panel]'))b.addEventListener('click',e=>{e.stopPropagation();chooseHudScreen(b.dataset.panel);});
   $('hudStopAll').addEventListener('click',stopAll);
-  $('hudDisplayMode').addEventListener('change',e=>{setDesktopMode(e.target.value);e.target.value=desktopMode;});
-  $('hudWideShare').addEventListener('click',()=>{if(pending||externalCapture)return;if(!wideStream){startWideCapture();return;}hudChoicePanel='wide';$('hudChoiceTitle').textContent='Ultrawide desktop';$('hudChoiceText').textContent='Change the single desktop source or stop sharing all its panels.';$('hudKeep').textContent='Keep current / Cancel';$('hudChange').textContent='Change source';$('hudStop').hidden=false;$('hudRemove').hidden=true;$('hudShareChoice').hidden=false;});
+  $('hudDisplayMode').addEventListener('change',e=>selectHudMode(e.target.value));
+  $('hudWideShare').addEventListener('click',()=>{if(pending||externalCapture)return;if(!wideStream){startWideCapture();return;}hudChoicePanel='wide';$('hudChoiceTitle').textContent=desktopMode==='sbs'?'3D SBS source':'Ultrawide desktop';$('hudChoiceText').textContent=desktopMode==='sbs'?'Change or stop the SBS video source.':'Change the single desktop source or stop sharing all its panels.';$('hudKeep').textContent='Keep current / Cancel';$('hudChange').textContent='Change source';$('hudStop').hidden=false;$('hudRemove').hidden=true;$('hudShareChoice').hidden=false;});
   $('dismissRestore').addEventListener('click',()=>{$('restorePrompt').hidden=true;captureFullscreen=false;});
   document.addEventListener('fullscreenchange',()=>{traceHud('fullscreen changed');fullscreenChanged();});
   $('hudKeep').addEventListener('click',closeHudChoice);
@@ -177,9 +213,9 @@ function bindHud(){
   $('hudRemove').addEventListener('click',()=>{const n=hudChoicePanel;closeHudChoice();if(n)removePanel(n);});
 }
 function togglePanel(name){if(desktopMode!=='normal'){notify('Individual screen shortcuts are available in Normal mode.');return;}if(active(name)){enabled.delete(name);if(streams[name])stopCapture(name);}else{enabled.add(name);}layout();notify(name[0].toUpperCase()+name.slice(1)+' screen '+(active(name)?'enabled. Select a source.':'disabled.'));}
-function command(action){if(action.startsWith('gyroResult:')){applyRecoveryResult(action.slice(11));return;}if(action==='gyro'){restartGyro();return;}if(action==='gyroAuto'){setAutoRecovery(!autoRecovery);return;}const app=Alpine.store('app');switch(action){
-case 'center':app.center();layout();break;case 'pitch':app.togglePitch();layout();break;case 'roll':app.toggleRoll();layout();break;
-case 'hide':closeHudChoice();hidden=!hidden;$('toolbar').hidden=hidden;for(const n of Object.keys(panels))syncFrame(n);break;
+function command(action){if(action.startsWith('gyroResult:')){applyRecoveryResult(action.slice(11));return;}if(action==='gyro'){restartGyro();return;}if(action==='server'){restartSpatialServer();return;}if(action==='gyroAuto'){setAutoRecovery(!autoRecovery);return;}const app=Alpine.store('app');switch(action){
+case 'center':app.center();layout();if(desktopMode==='sbs')sbsRenderer.recenter();break;case 'pitch':app.togglePitch();layout();break;case 'roll':app.toggleRoll();layout();break;
+case 'hide':closeHudChoice();hidden=!hidden;$('toolbar').hidden=hidden;document.body.classList.toggle('sbs-hud-hidden',desktopMode==='sbs'&&hidden);for(const n of Object.keys(panels))syncFrame(n);sbsHud.update(desktopMode==='sbs');break;
 case 'plus':case 'minus':case 'reset':size=action==='reset'?1:Math.max(.3,Math.min(4,size*(action==='plus'?1.1:1/1.1)));layout();break;
 case 'level':levelSides=!levelSides;layout();break;
 case 'one':togglePanel('left');break;case 'two':togglePanel('center');break;case 'three':togglePanel('right');break;}}
@@ -201,11 +237,12 @@ let lastGyro=0, recoverySince=0, attempted=false, gyroBusy=false, helperReady=nu
 let calibrationUntil=0, calibrationExpectedEnd=0, calibrationMessage='', gyroNote='', lastWatch=Date.now(), watchdogGrace=0;
 const gyroSocket=window.__spidgetsSockets?.[1]||socket;
 // Reuse the upstream renderer socket; no extra socket is created.
-let serverRestartUntil=0,serverRestartSawDisconnect=false;
+let serverRestartUntil=0,serverRestartSawDisconnect=false,serverBusy=false,serverStatus='';
 function holdForServerRestart(){serverRestartUntil=Date.now()+45000;serverRestartSawDisconnect=!gyroSocket.connected;watchdogGrace=serverRestartUntil;gyroNote='Restarting the spatial server. Screen shares remain open.';}
 let socketError='';
 function getGyroState(){const now=Date.now();let status='Waiting for tracking data';
-  if(gyroBusy)status='Requesting restart…';
+  if(serverBusy)status='Restarting spatial server…';
+  else if(gyroBusy)status='Requesting restart…';
   else if(!gyroSocket.connected)status=recoverySince&&now-recoverySince<12000?'Reconnecting to tracking server…':'Tracking connection disconnected';
   else if(now<calibrationUntil)status='Calibrating — automatic recovery paused';
   else if(recoverySince&&now-recoverySince<12000)status='Restarting gyroscope…';
@@ -213,7 +250,7 @@ function getGyroState(){const now=Date.now();let status='Waiting for tracking da
   else if(lastGyro)status='Tracking data stalled';
   else if(gyroSocket.connected)status='Server connected — waiting for sensor';
   const calibrating=now<calibrationUntil;
-  return {status,auto:autoRecovery,helperReady,note:gyroNote,calibrating,calibrationSeconds:calibrating?Math.max(0,Math.ceil((calibrationExpectedEnd-now)/1000)):0,canCalibrate:!!(gyroSocket.connected&&lastGyro&&now-lastGyro<STALE_MS&&!calibrating&&!gyroBusy&&!recoverySince),calibrationMessage};
+  return {status,serverBusy,serverStatus,gyroBusy,auto:autoRecovery,helperReady,note:gyroNote,calibrating,calibrationSeconds:calibrating?Math.max(0,Math.ceil((calibrationExpectedEnd-now)/1000)):0,canCalibrate:!!(gyroSocket.connected&&lastGyro&&now-lastGyro<STALE_MS&&!calibrating&&!gyroBusy&&!recoverySince&&!serverBusy),calibrationMessage};
 }
 function setAutoRecovery(on){autoRecovery=!!on;try{localStorage.setItem('rokidAutoRecoveryV57',autoRecovery?'on':'off');}catch{} }
 gyroSocket.on('connect',()=>{socketError='';gyroNote='Tracking connection restored; waiting for sensor data.';});
@@ -243,19 +280,47 @@ gyroSocket.on('cam',v=>{
   else if(gyroNote.startsWith('Tracking connection restored'))gyroNote='';
 });
 async function helperRequest(path,method){const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),3500);try{const response=await fetch(RECOVERY_URL+path,{method,headers:{'X-Rokid-Recovery':'1'},cache:'no-store',signal:abort.signal});if(!response.ok)throw new Error('Recovery helper HTTP '+response.status);return await response.text();}finally{clearTimeout(timer);}}
+async function restartSpatialServer(onUpdate=()=>{}){
+  if(serverBusy||gyroBusy||getGyroState().calibrating)return;
+  if(!window.confirm('Restart the spatial tracking server? Leave both browser windows open; tracking will pause briefly.'))return;
+  serverBusy=true;
+  const publish=text=>{serverStatus=text;notify(text);updateGyroHud();try{onUpdate();}catch{}};
+  publish('Requesting spatial server restart…');
+  let accepted=false;
+  try{
+    const initial=(await helperRequest('/server-status','GET')).trim();
+    if(!['idle','restarting','starting','ready','failed'].includes(initial))throw new Error('Updated helper required');
+    holdForServerRestart();
+    const result=(await helperRequest('/restart-server','POST')).trim();
+    if(result!=='accepted'&&result!=='busy')throw new Error(result);
+    accepted=true;
+    let status='restarting';
+    for(let n=0;n<35;n++){
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      status=(await helperRequest('/server-status','GET')).trim();
+      if(status==='ready'||status==='failed')break;
+      publish(status==='starting'?'Starting the spatial server…':'Restarting the spatial server…');
+    }
+    if(status!=='ready')throw new Error(status==='failed'?'Server could not restart. Check the helper and server consoles.':'Server restart not confirmed. Check the server console.');
+    publish('Spatial server responding. Recenter once tracking returns.');
+  }catch(e){
+    if(!accepted){serverRestartUntil=0;watchdogGrace=Date.now()+STALE_MS;}
+    publish('Restart not confirmed: '+e.message+'. Check that the updated hotkeys.ps1 helper is running.');
+  }finally{serverBusy=false;updateGyroHud();try{onUpdate();}catch{}}
+}
 async function checkHelper(){try{helperReady=(await helperRequest('/health','GET'))==='ready';}catch{helperReady=false;}}
 function applyRecoveryResult(result){attempted=true;
   if(result==='restarting'||result==='cooldown'){recoverySince=Date.now();if(!gyroSocket.connected){try{gyroSocket.connect?.();}catch{}}gyroNote='Waiting for Spidgets to restart the sensor. Your screen shares stay open.';}
   else {recoverySince=0;gyroNote=result==='server-not-found'?'Spidgets server not found. Run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat again with both browser windows left open.':result==='driver-not-found'?'Sensor process not found or inaccessible. Wait briefly, then retry.':'Gyroscope restart failed.';}
 }
-async function restartGyro(){if(Date.now()<serverRestartUntil){notify('Spatial server restart in progress. Wait for tracking to return.');return;}if(Date.now()<calibrationUntil){notify('Calibration in progress. Wait for it to finish before restarting tracking.');return;}if(gyroBusy)return;gyroBusy=true;attempted=true;gyroNote='';if(!gyroSocket.connected){try{gyroSocket.connect?.();}catch{}gyroBusy=false;gyroNote='Reconnecting to the tracking socket first. If the server console has stopped, run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat. No sensor process was terminated.';updateGyroHud();notify(gyroNote);return;}try{const result=await helperRequest('/restart','POST');helperReady=true;applyRecoveryResult(result);
+async function restartGyro(){if(serverBusy||Date.now()<serverRestartUntil){notify('Spatial server restart in progress. Wait for tracking to return.');return;}if(Date.now()<calibrationUntil){notify('Calibration in progress. Wait for it to finish before restarting tracking.');return;}if(gyroBusy)return;gyroBusy=true;attempted=true;gyroNote='';if(!gyroSocket.connected){try{gyroSocket.connect?.();}catch{}gyroBusy=false;gyroNote='Reconnecting to the tracking socket first. If the server console has stopped, run AR Glasses 3DoF Multi-Screen Spatial Viewer.bat. No sensor process was terminated.';updateGyroHud();notify(gyroNote);return;}try{const result=await helperRequest('/restart','POST');helperReady=true;applyRecoveryResult(result);
 }catch{helperReady=false;gyroNote='Recovery helper unavailable. Try Ctrl + Alt + G, or check the hotkey command window.';}finally{gyroBusy=false;updateGyroHud();if(gyroNote)notify(gyroNote);}}
-function updateGyroHud(){const g=getGyroState(),status=$('hudGyroStatus');status.textContent=g.status;status.dataset.live=String(g.status==='Gyroscope connected');status.title=g.note||g.status;$('hudGyro').disabled=gyroBusy||g.calibrating;}
+function updateGyroHud(){const g=getGyroState(),status=$('hudGyroStatus');status.textContent=g.status;status.hidden=g.status==='Gyroscope connected';status.title=g.note||g.status;$('hudGyro').disabled=gyroBusy||g.calibrating||serverBusy;$('hudServerRestart').disabled=serverBusy||g.calibrating||gyroBusy;}
 checkHelper();setInterval(checkHelper,5000);
 setInterval(()=>{const now=Date.now();if(calibrationUntil&&now>=calibrationUntil){calibrationUntil=0;calibrationExpectedEnd=0;watchdogGrace=now+STALE_MS;attempted=true;calibrationMessage='No calibration completion message received. Check the server console before retrying.';}updateGyroHud();if(now-lastWatch>4000)watchdogGrace=now+STALE_MS;lastWatch=now;
   // Require a previously healthy stream, a live socket and a ready helper.
   // One automatic restart per outage; no repeated reset loop during a failure.
-  if(autoRecovery&&helperReady&&gyroSocket.connected&&lastGyro&&now-lastGyro>=STALE_MS&&now>=calibrationUntil&&now>=watchdogGrace&&!attempted&&!gyroBusy&&!recoverySince){restartGyro();}
+  if(autoRecovery&&helperReady&&gyroSocket.connected&&lastGyro&&now-lastGyro>=STALE_MS&&now>=calibrationUntil&&now>=watchdogGrace&&!attempted&&!gyroBusy&&!recoverySince&&!serverBusy){restartGyro();}
 },1000);
 
 let session=null,last=0,busy=false;setInterval(async()=>{if(busy)return;busy=true;try{const r=await fetch('hotkeys-state.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const data=await r.json();if(session!==data.session){session=data.session;last=data.events.length?data.events[data.events.length-1].id:0;return;}for(const e of data.events){if(e.id>last){last=e.id;command(e.action);}}}catch{}finally{busy=false;}},200);
